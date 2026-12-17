@@ -1,4 +1,4 @@
-/* Taller PDF v1.6 — operaciones de páginas: dividir, extraer, unir en posición, recortar,
+/* Taller PDF v1.8 — operaciones de páginas: dividir, extraer, unir en posición, recortar,
    marca de agua, numeración, formularios y reordenar miniaturas arrastrando. */
 (()=>{
 const Q=s=>document.querySelector(s);

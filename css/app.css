@@ -309,3 +309,17 @@ kbd{font:600 11.5px/1 Figtree,system-ui,sans-serif;padding:3px 6px;border-radius
 .th.dragging{opacity:.45;transform:scale(.95)}
 body.thdrag,body.thdrag *{cursor:grabbing!important;user-select:none}
 @media(prefers-reduced-motion:reduce){#findbar,#dropzone,#dropzone>div{transition:none}}
+
+/* ===== Imagen a texto (OCR) ===== */
+.ocr-zone{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 12px;margin-bottom:10px;border:2px dashed var(--ln);border-radius:14px;background:var(--gray);cursor:pointer;text-align:center;transition:border-color .2s,background-color .2s,transform .2s var(--ease)}
+.ocr-zone:hover,.ocr-zone:focus-visible,.ocr-zone.hot{border-color:var(--teal);background:var(--rib-act);outline:0}
+.ocr-zone.hot{transform:scale(1.01)}
+.ocr-zone .ic{font-size:30px;color:var(--teal-d)}.ocr-zone small{color:var(--mute);font-size:12px}
+.ocr-thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.ocr-thumbs[hidden]{display:none}
+.ocr-thumbs img{height:54px;max-width:96px;object-fit:cover;border-radius:8px;border:1.5px solid var(--ln)}
+.ocr-thumbs .pg{padding:8px 12px;border-radius:999px;background:var(--rib-act);font-size:13px;font-weight:600}
+.ocr-prog{margin:2px 0 10px}.ocr-prog[hidden]{display:none}
+.ocr-bar{height:6px;border-radius:6px;background:var(--gray);overflow:hidden}
+.ocr-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--teal-d));border-radius:6px;transition:width .3s var(--ease)}
+.ocr-prog span{display:block;margin-top:5px;font-size:12.5px;color:var(--tx2)}
+.ocr-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}

@@ -1,4 +1,4 @@
-/* Taller PDF v1.6 — capa de interfaz.
+/* Taller PDF v1.8 — capa de interfaz.
    Añade cinta de opciones, menú de clic derecho, atajos y transiciones SIN modificar el motor de edición
    (index.html). Solo usa las funciones y variables que el motor ya expone. */
 (()=>{
@@ -175,14 +175,14 @@ function showKeys(){
   const r=(a,b)=>`<div><span>${a}</span><kbd>${b}</kbd></div>`;
   dialog('Atajos y clic derecho',`<div class="keys">
     <h4>Archivo</h4>${r('Abrir PDF','Ctrl + O')}${r('Guardar','Ctrl + S')}${r('Imprimir','Ctrl + P')}${r('Buscar en el PDF','Ctrl + F')}
-    <h4>Edición</h4>${r('Deshacer / Rehacer','Ctrl + Z / Y')}${r('Seleccionar todo','Ctrl + A')}${r('Copiar','Ctrl + C')}${r('Cortar','Ctrl + X')}${r('Pegar','Ctrl + V')}${r('Duplicar','Ctrl + D')}${r('Eliminar','Supr')}${r('Mover (fino / 10 px)','Flechas / Mayús')}${r('Deseleccionar','Esc')}
+    <h4>Edición</h4>${r('Deshacer / Rehacer','Ctrl + Z / Y')}${r('Seleccionar todo','Ctrl + A')}${r('Copiar','Ctrl + C')}${r('Cortar','Ctrl + X')}${r('Pegar','Ctrl + V')}${r('Duplicar','Ctrl + D')}${r('Eliminar','Supr')}${r('Mover (fino / 10 px)','Flechas / Mayús')}${r('Mover sin imanes de alineación','Mantener Alt')}${r('Deseleccionar','Esc')}
     <h4>Vista</h4>${r('Acercar','Ctrl + +')}${r('Alejar','Ctrl + −')}${r('Ajustar al ancho','Ctrl + 0')}${r('Página anterior / siguiente','Re Pág / Av Pág')}
     <h4>Clic derecho (o mantener pulsado en el móvil)</h4>
     <div style="grid-column:1/-1"><span>Sobre un objeto: editar, copiar, cortar, duplicar, color, orden, alinear, eliminar. Sobre la página: pegar, añadir texto o imagen aquí, herramientas, zoom, girar, duplicar o mover la página. Sobre una miniatura: operaciones de esa página.</span></div>
   </div>`,[{label:'Entendido',value:true}]);
 }
 function showAbout(){
-  dialog('Taller PDF v1.6',`<p>Editor de PDF que funciona 100&nbsp;% en tu navegador: nada se sube a ningún servidor.</p><p style="margin-top:10px;font-size:13px">Usa pdf-lib, pdf.js, JSZip, mammoth, SheetJS y PptxGenJS.</p>`,[{label:'Cerrar',value:true}]);
+  dialog('Taller PDF v1.8',`<p>Editor de PDF que funciona 100&nbsp;% en tu navegador: nada se sube a ningún servidor.</p><p style="margin-top:10px;font-size:13px">Usa pdf-lib, pdf.js, JSZip, mammoth, SheetJS y PptxGenJS.</p>`,[{label:'Cerrar',value:true}]);
 }
 
 /* ============ portapapeles interno, color, orden, alinear ============ */

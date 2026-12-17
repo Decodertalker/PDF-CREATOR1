@@ -3,12 +3,14 @@
 Editor de PDF que corre 100 % en el navegador (nada se sube a ningún servidor).
 
 - **Editar:** texto (fuente, negrita, cursiva), editar texto del PDF, resaltar, subrayar y tachar sobre texto real, líneas, flechas, elipses, recuadros, lápiz, notas adhesivas, **deshacer y rehacer completos** (también de páginas).
+- **Guías de alineación** al mover (líneas magenta e imán a bordes, centros y línea base de otros textos; mantén `Alt` para mover libre).
 - **Buscar** en todo el PDF (`Ctrl+F`, sin acentos ni mayúsculas), **firma rápida** guardada en el navegador, **fecha**, **imprimir** (`Ctrl+P`) y **compartir**.
 - **Censurar de verdad:** las páginas con censura se convierten en imagen, el texto original desaparece. «Privacidad» hace lo mismo con toda página editada.
 - **Formularios:** rellenar campos y aplanarlos.
 - **Arrastrar y soltar** PDF o imágenes; **recuperación automática** del trabajo si se cierra la pestaña.
 - **Diseñar:** paleta de colores, tamaño de texto, grosor, tema claro/oscuro.
 - **Páginas:** girar, mover (también arrastrando miniaturas), eliminar, duplicar, unir en la posición elegida, dividir (ZIP), extraer, recortar, marca de agua y numeración.
+- **Imagen a texto (OCR):** extrae el texto de fotos o capturas (también de una página de un PDF escaneado), lo puedes corregir, copiar, guardar como .txt o convertir en PDF. Descarga el motor la primera vez (necesita internet).
 - **Convertir:** PDF → PNG (página o .zip), PDF → texto, imágenes → PDF, texto → PDF.
 - **Office:** Word (.docx), Excel (.xlsx/.xls/.csv) y PowerPoint (.pptx) → PDF; PDF → Word, Excel y PowerPoint.
 - **Escáner:** toma fotos con la cámara, endereza el documento, lo sanea (color, grises o blanco y negro) y crea un PDF.
@@ -27,7 +29,7 @@ Estilo, colores y animaciones inspirados en la app Android Claro GT.
 
 ## Estructura
 
-`index.html` (app y motor de edición), `css/app.css` (diseño), `js/ui.js` (cinta, clic derecho, atajos, animaciones), `js/features.js` (buscar, firma, notas, imprimir, soltar, recuperación), `js/pages.js` (dividir, extraer, recortar, marca de agua, numeración, formularios), `js/office.js` (conversiones), `js/scan.js` (escáner), `sw.js` + `manifest.webmanifest` + `icons/` (instalación en móvil).
+`index.html` (app y motor de edición), `css/app.css` (diseño), `js/ui.js` (cinta, clic derecho, atajos, animaciones), `js/features.js` (buscar, firma, notas, imprimir, soltar, recuperación), `js/ocr.js` (imagen a texto), `js/pages.js` (dividir, extraer, recortar, marca de agua, numeración, formularios), `js/office.js` (conversiones), `js/scan.js` (escáner), `sw.js` + `manifest.webmanifest` + `icons/` (instalación en móvil).
 
 ## Notas
 
@@ -38,7 +40,7 @@ Estilo, colores y animaciones inspirados en la app Android Claro GT.
 
 ## Dependencias (por CDN, sin instalar nada)
 
-pdf-lib 1.17.1, pdf.js 3.11.174, JSZip 3.10.1, mammoth 1.6.0, SheetJS 0.18.5, PptxGenJS 3.12.0 (cdnjs) y la fuente Figtree (Google Fonts).
+Tesseract.js 5.1.1 (solo al usar OCR), pdf-lib 1.17.1, pdf.js 3.11.174, JSZip 3.10.1, mammoth 1.6.0, SheetJS 0.18.5, PptxGenJS 3.12.0 (cdnjs) y la fuente Figtree (Google Fonts).
 Para uso sin conexión, descarga esos archivos al repo y cambia las rutas en `index.html`.
 
 ## Licencia

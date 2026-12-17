@@ -1,4 +1,4 @@
-/* Taller PDF v1.6 — funciones nuevas: buscar, firma, fecha, notas, imprimir, compartir,
+/* Taller PDF v1.8 — funciones nuevas: buscar, firma, fecha, notas, imprimir, compartir,
    arrastrar y soltar, autoguardado/recuperación, fuentes y modo privado. */
 (()=>{
 const Q=s=>document.querySelector(s),QQ=s=>[...document.querySelectorAll(s)];
@@ -240,10 +240,10 @@ addEventListener('drop',async e=>{
 /* ============ autoguardado y recuperación ============ */
 const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('taller-pdf',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const idbOp=async(m,...a)=>{const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('s',m==='get'?'readonly':'readwrite'),q=t.objectStore('s')[m](...a);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})};
-const serAnn=()=>ann.map(l=>l.map(a=>{const c=cl(a);if(a.img)c.img=a.img.toDataURL('image/png');return c}));
+const serAnn=()=>ann.map(l=>l.map(a=>{const c=cl(a);if(a.img)c.img=a.img.toDataURL('image/png');if(a.cover&&a.cover.p)c.cover={...a.cover,p:a.cover.p.toDataURL('image/png')};return c}));
 async function desAnn(s){
   const out=[];
-  for(const l of s){const n=[];for(const a of l){if(typeof a.img==='string'){const im=await loadImg(a.img),c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);a.img=c}n.push(a)}out.push(n)}
+  for(const l of s){const n=[];for(const a of l){if(typeof a.img==='string'){const im=await loadImg(a.img),c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);a.img=c}if(a.cover&&typeof a.cover.p==='string'){const im=await loadImg(a.cover.p),c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);a.cover.p=c}n.push(a)}out.push(n)}
   return out;
 }
 let lastKey='',hadRec=false;

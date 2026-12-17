@@ -2,9 +2,7 @@
 
 Editor de PDF que corre 100 % en el navegador (nada se sube a ningún servidor).
 
-- **Editar:** edición de texto por párrafos, texto nuevo, resaltar, rectángulos, tachar, lápiz, firma, buscar (Ctrl+F), deshacer y rehacer.
-- **Objetos:** seleccionar uno o varios, mover, redimensionar con manijas, copiar/cortar/pegar/duplicar, menú de clic derecho y atajos de teclado.
-- **Páginas:** girar, mover, eliminar, unir, extraer una página, numerar y marca de agua.
+- **Editar:** texto, resaltar, rectángulos, tachar, lápiz, deshacer.
 - **Diseñar:** paleta de colores, tamaño de texto, grosor, tema claro/oscuro.
 - **Páginas:** girar, mover, eliminar y unir PDF.
 - **Convertir:** PDF → PNG (página o .zip), PDF → texto, imágenes → PDF, texto → PDF.
@@ -24,7 +22,7 @@ Estilo, colores y animaciones inspirados en la app Android Claro GT.
 
 ## Estructura
 
-`index.html` (app), `js/objects.js` (motor de edición), `js/office.js` (conversiones), `js/scan.js` (escáner), `sw.js` + `manifest.webmanifest` + `icons/` (instalación en móvil).
+`index.html` (app), `js/office.js` (conversiones), `js/scan.js` (escáner), `sw.js` + `manifest.webmanifest` + `icons/` (instalación en móvil).
 
 ## Notas
 

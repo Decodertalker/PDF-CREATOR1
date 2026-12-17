@@ -4,160 +4,64 @@
 <meta charset="utf-8">
 <title>Taller PDF</title>
 <meta name="description" content="Editor de PDF en el navegador: escribe, resalta, dibuja, reordena páginas, une archivos y convierte a PNG, texto o desde imágenes.">
-<meta name="theme-color" content="#e14016">
+<meta name="theme-color" content="#090b21">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Taller PDF">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
-<style>
-:root{--bg:#f4f5f7;--sf:#fff;--tx:#0d0f14;--tx2:#3a3d4a;--ln:#eceef3;--red:#e14016;--red2:#b8300f;--ok:#0a7c42;--okbg:#ebf7f2;--tint:#fdeee9;--press:#e3e5ec;--mute:#8c8fa0;--gray:#f0f1f4;--ease:cubic-bezier(.22,1,.36,1);color-scheme:light;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101218;--sf:#1c1e28;--tx:#f2f3f8;--tx2:#c2c5d6;--ln:#252840;--ok:#3ccf84;--okbg:#061a10;--tint:#2a120b;--press:#2e3148;--mute:#7e839c;--gray:#252838;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#101218;--sf:#1c1e28;--tx:#f2f3f8;--tx2:#c2c5d6;--ln:#252840;--ok:#3ccf84;--okbg:#061a10;--tint:#2a120b;--press:#2e3148;--mute:#7e839c;--gray:#252838;color-scheme:dark}
-button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.chip{min-height:42px}.hb{min-height:40px}
-#ov,#wrap{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-body{overscroll-behavior:none}
-@media(pointer:coarse){.pn{max-height:42dvh}#pager button{width:46px;height:46px}.cv button{padding:16px 12px}}
-@media(max-width:380px){#tabs button{font-size:13px}.hb{padding:8px 10px}header b small{display:none}}
-html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
-body{margin:0;height:100%;height:100dvh;background:var(--bg);color:var(--tx);font:400 15px/1.4 Figtree,system-ui,Segoe UI,Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--red);z-index:10}
-[hidden]{display:none!important}
-button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-header{background:var(--red);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px}
-header b{font-weight:800;font-size:18px;flex:1}
-.mark{width:34px;height:34px;border-radius:10px;background:#fff;color:var(--red);display:grid;place-items:center;font-weight:800;font-size:13px}
-.hb{background:rgba(255,255,255,.18);padding:8px 14px;border-radius:999px;font-weight:600;transition:background .2s}
-.hb:hover{background:rgba(255,255,255,.3)}.hb.solid{background:#fff;color:var(--red2)}
-#app{flex:1;min-height:0;display:flex;flex-direction:column}
-#stage{flex:1;min-height:0;overflow:auto;padding:12px;position:relative;-webkit-overflow-scrolling:touch}
-#wrap{position:relative;margin:0 auto;box-shadow:0 2px 14px rgba(13,15,20,.18);background:#fff;display:none;border-radius:4px;overflow:hidden}
-#app.has #wrap{display:block}#app.has #empty{display:none}
-#ov{position:absolute;inset:0;touch-action:none;cursor:crosshair}
-.tb{position:absolute;border:2px dashed var(--red);background:rgba(255,255,255,.85);font-family:Helvetica,Arial,sans-serif;padding:0 2px;min-width:90px;outline:0}
-#empty{max-width:420px;margin:7vh auto 0;background:var(--sf);border-radius:20px;padding:28px 22px;text-align:center;animation:pop .52s var(--ease) both}
-#empty h2{margin:0 0 6px;font-size:22px}#empty p{margin:0 0 18px;color:var(--tx2)}
-.btn{background:var(--red);color:#fff;font-weight:600;padding:12px 20px;border-radius:14px;transition:transform .15s,background .2s}
-.btn:hover{background:var(--red2)}.btn:active{transform:scale(.97)}
-.btn.alt{background:var(--gray);color:var(--tx)}.btn.alt:hover{background:var(--press)}
-#empty .btn{display:block;width:100%;margin-top:10px}
-#pager{position:sticky;bottom:6px;width:max-content;margin:10px auto 0;background:var(--sf);border-radius:999px;display:none;align-items:center;gap:2px;padding:4px;box-shadow:0 2px 10px rgba(13,15,20,.2)}
-#app.has #pager{display:flex}#pager button{width:38px;height:38px;border-radius:50%;font-size:18px}#pager button:hover{background:var(--gray)}#pg{padding:0 8px;font-weight:600;font-size:14px}
-#dock{background:var(--sf);border-radius:20px 20px 0 0;box-shadow:0 -2px 14px rgba(13,15,20,.12)}
-#tabs{display:flex;border-bottom:1px solid var(--ln)}
-#tabs button{flex:1;padding:12px 4px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;transition:color .2s,border-color .2s}
-#tabs button[aria-selected=true]{color:var(--red);border-color:var(--red)}
-.pn{display:none;padding:12px 14px 14px;max-height:34vh;overflow:auto}.pn.on{display:block}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-.chip{background:var(--gray);padding:9px 14px;border-radius:999px;font-weight:600;font-size:14px;transition:background .2s,color .2s}
-.chip:hover{background:var(--press)}.chip[aria-pressed=true]{background:var(--red);color:#fff}
-.lbl{display:block;font-weight:600;font-size:13px;color:var(--tx2);margin:12px 0 6px}.lbl:first-child{margin-top:0}
-.sw{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.sw button{width:34px;height:34px;border-radius:50%;border:2px solid var(--ln);transition:transform .15s}
-.sw button[aria-pressed=true]{outline:3px solid var(--tx);outline-offset:2px}.sw button:hover{transform:scale(1.1)}
-input[type=range]{width:100%;accent-color:var(--red)}input[type=color]{width:38px;height:34px;border:0;background:none;padding:0}
-#th{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px}
-.th{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:12px;background:var(--gray);font-size:12px;font-weight:600;animation:item .52s var(--ease) both}
-.th.on{background:var(--tint);outline:2px solid var(--red)}.th canvas{background:#fff;border-radius:3px;max-height:110px}
-.cv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.cv button{background:var(--gray);padding:14px 12px;border-radius:14px;text-align:left;font-weight:600;transition:background .2s}
-.cv button:hover{background:var(--press)}.cv small{display:block;font-weight:400;color:var(--tx2);margin-top:2px}
-#sheetbg{position:fixed;inset:0;background:rgba(13,15,20,.55);display:none;place-items:center;z-index:20;padding:16px}
-#sheetbg.on{display:grid}
-#sheet{background:var(--sf);border-radius:20px;padding:18px;width:min(560px,100%);animation:pop .52s var(--ease) both}
-#sheet h3{margin:0 0 10px}#sheet textarea{width:100%;height:42vh;box-sizing:border-box;border:1px solid var(--ln);border-radius:12px;padding:10px;background:var(--bg);color:var(--tx);font:14px/1.45 Figtree,sans-serif;resize:none}
-#sheet .row{margin-top:12px;justify-content:flex-end}
-#cm{position:fixed;z-index:40;background:var(--sf);border-radius:14px;box-shadow:0 6px 24px rgba(13,15,20,.3);padding:6px;min-width:200px;animation:pop .2s var(--ease)}
-#cm button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-weight:600}
-#cm button:hover:not(:disabled){background:var(--gray)}#cm button:disabled{opacity:.4;cursor:default}#cm hr{border:0;border-top:1px solid var(--ln);margin:4px 0}
-#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ok);color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:.3s var(--ease);z-index:30;max-width:90vw}
-#toast.on{opacity:1;transform:translate(-50%,0)}
-#splash{position:fixed;inset:0;z-index:50;background:var(--red);display:grid;place-items:center;animation:out .4s 1.9s forwards}
-#splash .logo{width:96px;height:96px;border-radius:26px;background:#fff;color:var(--red);display:grid;place-items:center;font-weight:800;font-size:30px;animation:sin 1.4s var(--ease) both}
-#splash i{position:absolute;left:0;right:0;bottom:0;height:20%;background:var(--red2);transform-origin:50% 100%;animation:bar .6s 1s cubic-bezier(.4,0,.2,1) both}
-@keyframes sin{from{opacity:0;transform:scale(.9)}}
-@keyframes bar{from{transform:scaleY(0);opacity:0}}
-@keyframes out{to{opacity:0;visibility:hidden}}
-@keyframes pop{from{opacity:0;transform:scale(.9)}}
-@keyframes item{from{opacity:0;transform:translateY(14%) scale(.96)}}
-@media(prefers-reduced-motion:reduce){#splash{display:none}*{animation:none!important;transition:none!important}}
-@media(min-width:900px){#app{flex-direction:row-reverse}#dock{width:360px;border-radius:0;display:flex;flex-direction:column}.pn{max-height:none;flex:1}#toast{bottom:24px}}
-</style>
+<script>try{if(sessionStorage.getItem('tp-splash'))document.documentElement.className='nosplash'}catch(e){}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="css/app.css">
 </head>
-<body>
-<div id="splash"><div class="logo">PDF</div><i></i></div>
-<header>
-  <div class="mark">PDF</div><b>Taller PDF <small style="font-weight:400;opacity:.75;font-size:12px">v1.4</small></b>
-  <button class="hb" id="bOpen">Abrir</button>
-  <button class="hb solid" id="bSave">Guardar</button>
+<body class="nodoc">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11.5L20 7.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol><symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5V4a1.5 1.5 0 0 1 3 0v6.5"/><path d="M14 10.5V5.5a1.5 1.5 0 0 1 3 0v8"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1.2a6 6 0 0 1-4.7-2.3L4 15.3a1.6 1.6 0 0 1 2.4-2.1L8 14.5"/></symbol><symbol id="i-cursor" viewBox="0 0 24 24"><path d="m5 3 14 7-5.5 2L10 18z"/><path d="m13.5 12.5 4.5 5.5"/></symbol><symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V5h14v2"/><path d="M12 5v14"/><path d="M9 19h6"/></symbol><symbol id="i-etext" viewBox="0 0 24 24"><path d="M3.5 7.5v-2h11v2"/><path d="M9 5.5V15"/><path d="M7 15h4"/><path d="m13 20 .7-3L19 11.7a1.7 1.7 0 0 1 2.4 2.4L16 19.4z"/></symbol><symbol id="i-hl" viewBox="0 0 24 24"><path d="m15 4 5 5-9 9-5 1 1-5z"/><path d="m13 6 5 5"/><path d="M4 21h8"/></symbol><symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="currentColor" fill-opacity=".22"/></symbol><symbol id="i-eraser" viewBox="0 0 24 24"><path d="m8 20-4.3-4.3a1.6 1.6 0 0 1 0-2.3l8.7-8.7a1.6 1.6 0 0 1 2.3 0l5 5a1.6 1.6 0 0 1 0 2.3L12.5 20z"/><path d="M8 20h12"/><path d="m8.5 9.8 6.7 6.7"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1.2-4.2L16.6 4.4a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L9.2 19.8z"/><path d="m14.5 6.5 3 3"/></symbol><symbol id="i-sweep" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="m9 9 6 6m0-6-6 6"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l.8 12.2a1 1 0 0 0 1 .8h8.4a1 1 0 0 0 1-.8L18 7"/><path d="M10 11v5M14 11v5"/></symbol><symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></symbol><symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></symbol><symbol id="i-paste" viewBox="0 0 24 24"><rect x="5.5" y="5" width="13" height="16" rx="2"/><path d="M9 5V4h6v1"/><rect x="9" y="3" width="6" height="3.5" rx="1"/></symbol><symbol id="i-docplus" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5"/><path d="M12 11.5v5M9.5 14h5"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5"/></symbol><symbol id="i-txt" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5"/><path d="M9 12.5h6M9 16h6"/></symbol><symbol id="i-word" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5"/><path d="m8.3 11.5 1.2 5.5 2.5-5 2.5 5 1.2-5.5"/></symbol><symbol id="i-xls" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5"/><path d="m9.5 11.5 5 6m0-6-5 6"/></symbol><symbol id="i-ppt" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5"/><path d="M10 17.5v-6h2.4a1.9 1.9 0 0 1 0 3.8H10"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m20.5 16-5-5-8 8.5"/></symbol><symbol id="i-zip" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="5" rx="1.2"/><path d="M5.5 9v9.5a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></symbol><symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></symbol><symbol id="i-convert" viewBox="0 0 24 24"><path d="M4 8.5h13.5l-3-3"/><path d="M20 15.5H6.5l3 3"/></symbol><symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol><symbol id="i-zin" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/><path d="M10.5 8v5M8 10.5h5"/></symbol><symbol id="i-zout" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/><path d="M8 10.5h5"/></symbol><symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M20 9V5.5A1.5 1.5 0 0 0 18.5 4H15M4 15v3.5A1.5 1.5 0 0 0 5.5 20H9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15"/></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5V9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15M15 20h3.5a1.5 1.5 0 0 0 1.5-1.5V15"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/></symbol><symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol><symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol><symbol id="i-first" viewBox="0 0 24 24"><path d="m17 17-5-5 5-5M11 17l-5-5 5-5"/></symbol><symbol id="i-last" viewBox="0 0 24 24"><path d="m7 7 5 5-5 5M13 7l5 5-5 5"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol><symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></symbol><symbol id="i-side" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.7.4-1 .9-1 1.6"/><path d="M12 16.8h.01"/></symbol><symbol id="i-keys" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path d="M12 7.6h.01"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/></symbol><symbol id="i-front" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="10" height="10" rx="1.5"/><rect x="10.5" y="10.5" width="10" height="10" rx="1.5" fill="currentColor" fill-opacity=".18"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><rect x="10.5" y="10.5" width="10" height="10" rx="1.5"/><rect x="3.5" y="3.5" width="10" height="10" rx="1.5" fill="currentColor" fill-opacity=".18"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a3.5 3.5 0 0 0 3.5-3.5C20.5 6.7 16.7 3.5 12 3.5z"/><circle cx="7.5" cy="11.5" r=".9"/><circle cx="10" cy="7.5" r=".9"/><circle cx="14.5" cy="7.5" r=".9"/></symbol><symbol id="i-grow" viewBox="0 0 24 24"><path d="M15 3.5h5.5V9M9 20.5H3.5V15M20.5 3.5l-7 7M3.5 20.5l7-7"/></symbol><symbol id="i-shrink" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l6.5-6.5M3.5 20.5 10 14"/></symbol><symbol id="i-selall" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5" stroke-dasharray="3.2 3.2"/></symbol><symbol id="i-dup" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/><path d="M14.2 11.8v5M11.7 14.3h5"/></symbol><symbol id="i-blank" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5"/><path d="M9 15.5h6"/></symbol><symbol id="i-tool" viewBox="0 0 24 24"><path d="m14.5 6 3.5 3.5-8.5 8.5L5 19l1-4.5z"/><path d="m13 7.5 3.5 3.5"/></symbol><symbol id="i-al-l" viewBox="0 0 24 24"><path d="M4 4v16"/><rect x="7" y="6" width="12" height="4" rx="1"/><rect x="7" y="14" width="7" height="4" rx="1"/></symbol><symbol id="i-al-c" viewBox="0 0 24 24"><path d="M12 3v18"/><rect x="5" y="6" width="14" height="4" rx="1"/><rect x="8" y="14" width="8" height="4" rx="1"/></symbol><symbol id="i-al-r" viewBox="0 0 24 24"><path d="M20 4v16"/><rect x="5" y="6" width="12" height="4" rx="1"/><rect x="10" y="14" width="7" height="4" rx="1"/></symbol><symbol id="i-al-t" viewBox="0 0 24 24"><path d="M4 4h16"/><rect x="6" y="7" width="4" height="12" rx="1"/><rect x="14" y="7" width="4" height="7" rx="1"/></symbol><symbol id="i-al-m" viewBox="0 0 24 24"><path d="M3 12h18"/><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="8" width="4" height="8" rx="1"/></symbol><symbol id="i-al-b" viewBox="0 0 24 24"><path d="M4 20h16"/><rect x="6" y="5" width="4" height="12" rx="1"/><rect x="14" y="10" width="4" height="7" rx="1"/></symbol><symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h14v10l-5 6H5z"/><path d="M14 20v-5a1 1 0 0 1 1-1h5"/><path d="M8 9h8M8 12.5h5"/></symbol><symbol id="i-ul" viewBox="0 0 24 24"><path d="M7 4v8a5 5 0 0 0 10 0V4"/><path d="M5 20h14"/></symbol><symbol id="i-st" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M16.5 7.5A4 4 0 0 0 13 6h-2a3.5 3.5 0 0 0 0 7h2a3.5 3.5 0 0 1 0 7h-2a4 4 0 0 1-3.5-1.8"/></symbol><symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19 19 5"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 19 19 5"/><path d="M10 5h9v9"/></symbol><symbol id="i-ell" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="6"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="13" rx="1"/></symbol><symbol id="i-red" viewBox="0 0 24 24"><rect x="3.5" y="9.5" width="17" height="5.5" rx="1" fill="currentColor"/><path d="M6 5.5h5M13 5.5h5M6 19h8"/></symbol><symbol id="i-sign" viewBox="0 0 24 24"><path d="M3.5 16.5c2.2-.6 3-8.5 5-8.5s-.6 8 1.8 7.3c2-.6 2.2-4.8 4-4.8 1.6 0 1 3.6 2.9 3.6 1 0 1.8-.8 2.4-1.8"/><path d="M3.5 20.5h17"/></symbol><symbol id="i-date" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol><symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><rect x="7" y="14" width="10" height="6" rx="1"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="17.5" cy="6" r="2.4"/><circle cx="17.5" cy="18" r="2.4"/><path d="m8.2 10.8 7.1-3.6M8.2 13.2l7.1 3.6"/></symbol><symbol id="i-split" viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="3 2.5"/><rect x="3.5" y="6" width="6" height="12" rx="1"/><rect x="14.5" y="6" width="6" height="12" rx="1"/></symbol><symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 3v14a1 1 0 0 0 1 1h13"/><path d="M3 7h14a1 1 0 0 1 1 1v13"/></symbol><symbol id="i-wmark" viewBox="0 0 24 24"><path d="M12 3.5s6 6.2 6 10.3a6 6 0 0 1-12 0C6 9.7 12 3.5 12 3.5z"/></symbol><symbol id="i-numbers" viewBox="0 0 24 24"><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.5 9h16M3.5 15h16"/></symbol><symbol id="i-form" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 5 6v6c0 4.2 3 7.3 7 8.5 4-1.2 7-4.3 7-8.5V6z"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-extract" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5"/><path d="M12 17v-5m-2.5 2.5L12 12l2.5 2.5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-merge" viewBox="0 0 24 24"><path d="M6 4v6a4 4 0 0 0 4 4h4a4 4 0 0 1 4 4v2"/><path d="m15 17 3 3 3-3"/><path d="M18 4v6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="i-align" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></symbol><symbol id="i-pgtext" viewBox="0 0 24 24"><path d="M5 6h14M5 10h14M5 14h9M5 18h12"/></symbol></defs></svg>
+<div id="splash" aria-hidden="true"><div class="logo">PDF</div><b>Taller PDF</b><i></i></div>
+<header id="titlebar">
+  <div class="mark" aria-hidden="true">PDF</div>
+  <button class="qa" id="bOpen" title="Abrir PDF (Ctrl+O)" aria-label="Abrir"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg><span class="t">Abrir</span></button>
+  <button class="qa" id="bSave" title="Guardar (Ctrl+S)" aria-label="Guardar"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg><span class="t">Guardar</span></button>
+  <button class="qa" id="qUndo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
+  <button class="qa" id="qRedo" title="Rehacer (Ctrl+Y)" aria-label="Rehacer"><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg></button>
+  <button class="qa" id="qPrint" title="Imprimir (Ctrl+P)" aria-label="Imprimir"><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg></button>
+  <span class="qsep"></span>
+  <button class="qa" id="qSide" title="Mostrar u ocultar miniaturas" aria-label="Miniaturas"><svg class="ic" aria-hidden="true"><use href="#i-side"/></svg></button>
+  <div class="ttl"><span>Taller PDF <small>v1.6</small></span><button class="qa theme" id="qTheme" title="Cambiar tema" aria-label="Cambiar tema"><svg class="ic" aria-hidden="true"><use href="#i-auto"/></svg></button></div>
 </header>
+<section id="dock">
+  <div id="tabs" role="tablist" aria-label="Menú"><button role="tab" id="t-file" aria-controls="p-file" aria-selected="false" data-tab="file">Archivo</button><button role="tab" id="t-edit" aria-controls="p-edit" aria-selected="true" data-tab="edit">Inicio</button><button role="tab" id="t-design" aria-controls="p-design" aria-selected="false" data-tab="design">Diseño</button><button role="tab" id="t-pages" aria-controls="p-pages" aria-selected="false" data-tab="pages">Páginas</button><button role="tab" id="t-forms" aria-controls="p-forms" aria-selected="false" data-tab="forms">Formularios</button><button role="tab" id="t-conv" aria-controls="p-conv" aria-selected="false" data-tab="conv">Convertir</button><button role="tab" id="t-view" aria-controls="p-view" aria-selected="false" data-tab="view">Ver</button><button role="tab" id="t-help" aria-controls="p-help" aria-selected="false" data-tab="help">Ayuda</button><i id="tabInd"></i></div>
+  <div class="pn" id="p-file" role="tabpanel" aria-labelledby="t-file"><div class="grp "><div class="gb"><button class="rb " data-act="open"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg><span>Abrir</span></button><button class="rb need c-save" data-ui="save"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg><span>Guardar</span></button><button class="rb need " data-ui="print"><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg><span>Imprimir</span></button><button class="rb need " data-ui="share"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span>Compartir</span></button><button class="rb need " data-ui="close"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg><span>Cerrar</span></button></div><div class="gl">Documento</div></div><div class="grp "><div class="gb"><button class="rb " data-act="imgs"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg><span>Desde imágenes</span></button><button class="rb " data-act="t2p"><svg class="ic" aria-hidden="true"><use href="#i-txt"/></svg><span>Desde texto</span></button><button class="rb " data-act="scan"><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg><span>Escanear</span></button><button class="rb " data-act="office"><svg class="ic" aria-hidden="true"><use href="#i-convert"/></svg><span>Desde Office</span></button></div><div class="gl">Crear PDF</div></div><div class="grp "><div class="gb"><button class="rb " data-ui="secure" id="bSecure" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>Quitar texto original<small>al guardar ediciones</small></span></button></div><div class="gl">Privacidad</div></div></div>
+    <div class="pn on" id="p-edit" role="tabpanel" aria-labelledby="t-edit"><div class="grp "><div class="gb"><div class="col"><button class="rb sm " data-tool="none" aria-pressed="false" title="Desplazar la página"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span>Mano</span></button><button class="rb sm " data-tool="move" aria-pressed="true" title="Seleccionar y mover"><svg class="ic" aria-hidden="true"><use href="#i-cursor"/></svg><span>Seleccionar</span></button><button class="rb sm " id="mZoom" aria-haspopup="menu"><svg class="ic" aria-hidden="true"><use href="#i-zoom"/></svg><span>Zoom</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev-d"/></svg></button></div></div><div class="gl">Modo</div></div><div class="grp "><div class="gb"><button class="rb " data-tool="text" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-text"/></svg><span>Texto</span></button><button class="rb " data-tool="etext" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-etext"/></svg><span>Editar texto</span></button><button class="rb " data-tool="note" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg><span>Nota</span></button></div><div class="gl">Texto</div></div><div class="grp "><div class="gb"><button class="rb " data-tool="hl" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-hl"/></svg><span>Resaltar</span></button><button class="rb " data-tool="ul" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-ul"/></svg><span>Subrayar</span></button><button class="rb " data-tool="st" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-st"/></svg><span>Tachado</span></button><button class="rb " data-tool="pen" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg><span>Lápiz</span></button></div><div class="gl">Marcado</div></div><div class="grp "><div class="gb"><button class="rb " data-tool="line" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-line"/></svg><span>Línea</span></button><button class="rb " data-tool="arrow" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg><span>Flecha</span></button><button class="rb " data-tool="ell" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-ell"/></svg><span>Elipse</span></button><button class="rb " data-tool="box" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg><span>Recuadro</span></button><button class="rb " data-tool="rect" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-rect"/></svg><span>Relleno</span></button><button class="rb " data-tool="white" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg><span>Tapar</span></button></div><div class="gl">Formas</div></div><div class="grp "><div class="gb"><button class="rb " data-tool="red" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-red"/></svg><span>Censurar</span></button></div><div class="gl">Privacidad</div></div><div class="grp "><div class="gb"><button class="rb need " data-ui="sign"><svg class="ic" aria-hidden="true"><use href="#i-sign"/></svg><span>Firmar</span></button><button class="rb need " data-ui="stamp"><svg class="ic" aria-hidden="true"><use href="#i-date"/></svg><span>Fecha</span></button></div><div class="gl">Firma</div></div><div class="grp "><div class="gb"><button class="rb need " data-ui="find"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Buscar</span></button></div><div class="gl">Buscar</div></div><div class="grp "><div class="gb"><button class="rb need" id="undo"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg><span>Deshacer</span></button><button class="rb need" id="redo"><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg><span>Rehacer</span></button><button class="rb need" id="clr"><svg class="ic" aria-hidden="true"><use href="#i-sweep"/></svg><span>Limpiar página</span></button></div><div class="gl">Edición</div></div><div class="grp "><div class="gb"><span id="hint" class="hintbox"></span></div><div class="gl">Consejo</div></div></div>
+    <div class="pn" id="p-design" role="tabpanel" aria-labelledby="t-design"><div class="grp "><div class="gb"><div class="fld"><span class="lbl">Color de trazo y texto</span><div class="sw" id="sw"></div></div></div><div class="gl">Color</div></div><div class="grp "><div class="gb"><div class="fld"><span class="lbl">Fuente del texto</span><div class="fr"><select id="fFont" aria-label="Fuente"><option value="H">Helvetica</option><option value="T">Times</option><option value="C">Courier</option></select><button class="tg" id="fBold" aria-pressed="false" title="Negrita" aria-label="Negrita"><b>N</b></button><button class="tg" id="fItal" aria-pressed="false" title="Cursiva" aria-label="Cursiva"><i>C</i></button></div></div></div><div class="gl">Fuente</div></div><div class="grp "><div class="gb"><div class="fld"><span class="lbl">Tamaño del texto: <span id="vs">18</span> pt</span><input type="range" id="rs" min="8" max="64" value="18" aria-label="Tamaño del texto"></div></div><div class="gl">Tamaño</div></div><div class="grp "><div class="gb"><div class="fld"><span class="lbl">Grosor de línea: <span id="vw">3</span> pt</span><input type="range" id="rw" min="1" max="16" value="3" aria-label="Grosor de línea"></div></div><div class="gl">Línea</div></div><div class="grp "><div class="gb"><div class="gb" id="themes"><button class="rb " data-th="auto" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-auto"/></svg><span>Automático</span></button><button class="rb " data-th="light" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg><span>Claro</span></button><button class="rb " data-th="dark" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg><span>Oscuro</span></button></div></div><div class="gl">Tema de la página</div></div></div>
+    <div class="pn" id="p-pages" role="tabpanel" aria-labelledby="t-pages"><div class="grp "><div class="gb"><button class="rb need " data-act="rot"><svg class="ic" aria-hidden="true"><use href="#i-rotate"/></svg><span>Girar</span></button><button class="rb need " data-ui="dup"><svg class="ic" aria-hidden="true"><use href="#i-dup"/></svg><span>Duplicar</span></button><button class="rb need " data-ui="blank"><svg class="ic" aria-hidden="true"><use href="#i-blank"/></svg><span>En blanco<small>después de esta</small></span></button><button class="rb need " data-act="del"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span>Eliminar</span></button></div><div class="gl">Página</div></div><div class="grp "><div class="gb"><button class="rb need " data-act="left"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg><span>Mover atrás</span></button><button class="rb need " data-act="right"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><span>Mover adelante</span></button></div><div class="gl">Orden</div></div><div class="grp "><div class="gb"><button class="rb " data-act="merge"><svg class="ic" aria-hidden="true"><use href="#i-merge"/></svg><span>Unir PDF<small>elige la posición</small></span></button><button class="rb need " data-act="split"><svg class="ic" aria-hidden="true"><use href="#i-split"/></svg><span>Dividir<small>por rangos</small></span></button><button class="rb need " data-act="extract"><svg class="ic" aria-hidden="true"><use href="#i-extract"/></svg><span>Extraer<small>a otro PDF</small></span></button></div><div class="gl">Documento</div></div><div class="grp "><div class="gb"><button class="rb need " data-act="crop"><svg class="ic" aria-hidden="true"><use href="#i-crop"/></svg><span>Recortar</span></button><button class="rb need " data-act="wmark"><svg class="ic" aria-hidden="true"><use href="#i-wmark"/></svg><span>Marca de agua</span></button><button class="rb need " data-act="numbers"><svg class="ic" aria-hidden="true"><use href="#i-numbers"/></svg><span>Numerar<small>páginas</small></span></button></div><div class="gl">Insertar</div></div><div class="grp thgrp"><div class="gb"><div id="thHome"></div></div><div class="gl">Miniaturas</div></div></div>
+    <div class="pn" id="p-forms" role="tabpanel" aria-labelledby="t-forms"><div class="grp "><div class="gb"><button class="rb need " data-act="formfill"><svg class="ic" aria-hidden="true"><use href="#i-form"/></svg><span>Rellenar campos</span></button><button class="rb need " data-act="flatten"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span>Aplanar<small>fija los datos</small></span></button></div><div class="gl">Formulario</div></div></div>
+    <div class="pn" id="p-conv" role="tabpanel" aria-labelledby="t-conv"><div class="grp "><div class="gb"><button class="rb need c-png" data-act="png1"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg><span>PNG<small>página actual</small></span></button><button class="rb need c-zip" data-act="zip"><svg class="ic" aria-hidden="true"><use href="#i-zip"/></svg><span>PNG<small>todas (.zip)</small></span></button><button class="rb need " data-act="txt"><svg class="ic" aria-hidden="true"><use href="#i-txt"/></svg><span>Texto<small>extraer</small></span></button></div><div class="gl">Exportar</div></div><div class="grp "><div class="gb"><button class="rb need c-word" data-act="p2doc"><svg class="ic" aria-hidden="true"><use href="#i-word"/></svg><span>Word<small>.docx</small></span></button><button class="rb need c-xls" data-act="p2xls"><svg class="ic" aria-hidden="true"><use href="#i-xls"/></svg><span>Excel<small>.xlsx</small></span></button><button class="rb need c-ppt" data-act="p2ppt"><svg class="ic" aria-hidden="true"><use href="#i-ppt"/></svg><span>PowerPoint<small>.pptx</small></span></button></div><div class="gl">Office</div></div><div class="grp "><div class="gb"><button class="rb " data-act="imgs"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg><span>Imágenes<small>JPG, PNG, WebP</small></span></button><button class="rb " data-act="t2p"><svg class="ic" aria-hidden="true"><use href="#i-txt"/></svg><span>Texto<small>escribe o pega</small></span></button><button class="rb " data-act="scan"><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg><span>Escáner<small>con la cámara</small></span></button><button class="rb " data-act="office"><svg class="ic" aria-hidden="true"><use href="#i-convert"/></svg><span>Office a PDF<small>.docx .xlsx .pptx</small></span></button></div><div class="gl">Crear PDF</div></div></div>
+    <div class="pn" id="p-view" role="tabpanel" aria-labelledby="t-view"><div class="grp "><div class="gb"><button class="rb need need" data-ui="zin"><svg class="ic" aria-hidden="true"><use href="#i-zin"/></svg><span>Acercar</span></button><button class="rb need " data-ui="zout"><svg class="ic" aria-hidden="true"><use href="#i-zout"/></svg><span>Alejar</span></button><button class="rb need " data-ui="fit"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg><span>Ajustar ancho</span></button></div><div class="gl">Zoom</div></div><div class="grp "><div class="gb"><button class="rb need " data-ui="first"><svg class="ic" aria-hidden="true"><use href="#i-first"/></svg><span>Primera</span></button><button class="rb need " data-ui="prev"><svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg><span>Anterior</span></button><button class="rb need " data-ui="next"><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg><span>Siguiente</span></button><button class="rb need " data-ui="last"><svg class="ic" aria-hidden="true"><use href="#i-last"/></svg><span>Última</span></button></div><div class="gl">Navegar</div></div><div class="grp "><div class="gb"><button class="rb need " data-ui="find"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Buscar</span></button></div><div class="gl">Buscar</div></div><div class="grp "><div class="gb"><button class="rb " data-ui="side"><svg class="ic" aria-hidden="true"><use href="#i-side"/></svg><span>Miniaturas</span></button><button class="rb " data-ui="full"><svg class="ic" aria-hidden="true"><use href="#i-full"/></svg><span>Pantalla completa</span></button></div><div class="gl">Ventana</div></div></div>
+    <div class="pn" id="p-help" role="tabpanel" aria-labelledby="t-help"><div class="grp "><div class="gb"><button class="rb " data-ui="keys"><svg class="ic" aria-hidden="true"><use href="#i-keys"/></svg><span>Atajos y clic derecho</span></button><button class="rb " data-ui="about"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>Acerca de</span></button></div><div class="gl">Ayuda</div></div></div>
+    
+</section>
 <div id="app">
-  <main id="stage">
-    <div id="empty">
-      <h2>Edita tu PDF aquí</h2>
-      <p>Abre un archivo para escribir, resaltar, reordenar páginas o convertirlo.</p>
-      <button class="btn" data-act="open">Abrir PDF</button>
-      <button class="btn alt" data-act="scan">Escanear documento con la cámara</button>
-      <button class="btn alt" data-act="office">Word, Excel o PowerPoint a PDF</button>
-      <button class="btn alt" data-act="imgs">Crear PDF desde imágenes</button>
-      <button class="btn alt" data-act="t2p">Crear PDF desde texto</button>
-    </div>
-    <div id="wrap"><canvas id="pdf"></canvas><canvas id="ov"></canvas></div>
-    <div id="pager"><button id="zo" aria-label="Alejar">−</button><button id="prev" aria-label="Página anterior">‹</button><span id="pg">–</span><button id="next" aria-label="Página siguiente">›</button><button id="zi" aria-label="Acercar">+</button></div>
-  </main>
-  <section id="dock">
-    <div id="tabs" role="tablist">
-      <button role="tab" aria-selected="true" data-tab="edit">Editar</button>
-      <button role="tab" aria-selected="false" data-tab="design">Diseñar</button>
-      <button role="tab" aria-selected="false" data-tab="pages">Páginas</button>
-      <button role="tab" aria-selected="false" data-tab="conv">Convertir</button>
-    </div>
-    <div class="pn on" id="p-edit">
-      <span class="lbl">Herramienta</span>
-      <div class="row" id="tools">
-        <button class="chip" data-tool="none" aria-pressed="false">Desplazar</button>
-        <button class="chip" data-tool="text" aria-pressed="false">Texto</button>
-        <button class="chip" data-tool="etext" aria-pressed="false">Editar texto del PDF</button>
-        <button class="chip" data-tool="move" aria-pressed="true">Seleccionar y mover</button>
-        <button class="chip" data-tool="hl" aria-pressed="false">Resaltar</button>
-        <button class="chip" data-tool="rect" aria-pressed="false">Rectángulo</button>
-        <button class="chip" data-tool="white" aria-pressed="false">Tachar</button>
-        <button class="chip" data-tool="pen" aria-pressed="false">Lápiz</button>
+  <div id="docbar"><div class="dt"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg><span id="dtName">documento.pdf</span><button id="dtClose" title="Cerrar documento" aria-label="Cerrar documento"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></div></div>
+  <div id="work">
+    <aside id="side" aria-label="Miniaturas de páginas">
+      <div class="side-h"><span>Páginas</span><button id="sideX" title="Ocultar miniaturas" aria-label="Ocultar miniaturas"><svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg></button></div>
+      <div id="sideBody"><div id="th"></div></div>
+    </aside>
+    <main id="stage">
+      <div id="empty">
+        <div class="eicon"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg></div>
+        <h2>Edita tu PDF aquí</h2>
+        <p>Abre un archivo para escribir, resaltar, reordenar páginas o convertirlo.</p>
+        <button class="btn" data-act="open"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg>Abrir PDF</button>
+        <div class="egrid">
+          <button class="btn alt" data-act="scan"><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg>Escanear documento con la cámara</button>
+          <button class="btn alt" data-act="office"><svg class="ic" aria-hidden="true"><use href="#i-convert"/></svg>Word, Excel o PowerPoint a PDF</button>
+          <button class="btn alt" data-act="imgs"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg>Crear PDF desde imágenes</button>
+          <button class="btn alt" data-act="t2p"><svg class="ic" aria-hidden="true"><use href="#i-txt"/></svg>Crear PDF desde texto</button>
+        </div>
       </div>
-      <span class="lbl" id="hint" style="font-weight:400;margin-bottom:0"></span>
-      <div class="row" style="margin-top:12px"><button class="chip" id="undo">Deshacer</button><button class="chip" id="clr">Limpiar página</button></div>
-    </div>
-    <div class="pn" id="p-design">
-      <span class="lbl">Color</span>
-      <div class="sw" id="sw"></div>
-      <span class="lbl">Tamaño del texto: <span id="vs">18</span> pt</span>
-      <input type="range" id="rs" min="8" max="64" value="18">
-      <span class="lbl">Grosor de línea: <span id="vw">3</span> pt</span>
-      <input type="range" id="rw" min="1" max="16" value="3">
-      <span class="lbl">Tema de la página</span>
-      <div class="row" id="themes"><button class="chip" data-th="auto" aria-pressed="true">Automático</button><button class="chip" data-th="light" aria-pressed="false">Claro</button><button class="chip" data-th="dark" aria-pressed="false">Oscuro</button></div>
-    </div>
-    <div class="pn" id="p-pages">
-      <div id="th"></div>
-      <div class="row"><button class="chip" data-act="rot">Girar</button><button class="chip" data-act="left">Mover atrás</button><button class="chip" data-act="right">Mover adelante</button><button class="chip" data-act="del">Eliminar</button><button class="chip" data-act="merge">Unir otro PDF</button></div>
-    </div>
-    <div class="pn" id="p-conv">
-      <div class="cv">
-        <button data-act="png1">PDF a PNG<small>Página actual</small></button>
-        <button data-act="zip">PDF a PNG<small>Todas, en un .zip</small></button>
-        <button data-act="txt">PDF a texto<small>Extrae el contenido</small></button>
-        <button data-act="imgs">Imágenes a PDF<small>JPG, PNG, WebP</small></button>
-        <button data-act="t2p">Texto a PDF<small>Escribe o pega</small></button>
-        <button data-act="scan">Escanear con cámara<small>Sanea y crea un PDF</small></button>
-        <button data-act="office">Office a PDF<small>.docx, .xlsx, .pptx, .csv</small></button>
-        <button data-act="p2doc">PDF a Word<small>.docx (texto)</small></button>
-        <button data-act="p2xls">PDF a Excel<small>.xlsx (tablas simples)</small></button>
-        <button data-act="p2ppt">PDF a PowerPoint<small>.pptx (una imagen por página)</small></button>
-      </div>
-    </div>
-  </section>
+      <div id="wrap"><canvas id="pdf"></canvas><canvas id="ov"></canvas></div>
+      <div id="pager"><button id="zo" aria-label="Alejar"><svg class="ic" aria-hidden="true"><use href="#i-zout"/></svg></button><button id="prev" aria-label="Página anterior"><svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg></button><span id="pg">–</span><button id="next" aria-label="Página siguiente"><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></button><i class="psep"></i><span id="zl" title="Zoom">–</span><button id="zi" aria-label="Acercar"><svg class="ic" aria-hidden="true"><use href="#i-zin"/></svg></button></div>
+    </main>
+  </div>
 </div>
 <div id="sheetbg"><div id="sheet" role="dialog" aria-modal="true"><h3 id="sh"></h3><textarea id="st"></textarea><div class="row"><button class="btn alt" id="sx">Cerrar</button><button class="btn" id="sa"></button></div></div></div>
 <div id="toast" role="status"></div>
@@ -167,13 +71,16 @@ input[type=range]{width:100%;accent-color:var(--red)}input[type=color]{width:38p
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>if(!(window.pdfjsLib&&window.PDFLib&&window.JSZip)){document.addEventListener('DOMContentLoaded',()=>{var s=document.getElementById('splash');if(s)s.remove();var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#090b21;color:#fff;font:16px system-ui;text-align:center;padding:24px';d.innerHTML='<div><b style="font-size:20px">No se pudieron cargar las librerías</b><p style="opacity:.8">Taller PDF necesita conexión la primera vez.<br>Revisa tu internet y vuelve a intentar.</p><button onclick="location.reload()" style="background:#31cec5;border:0;border-radius:10px;padding:10px 20px;font-weight:700;cursor:pointer">Reintentar</button></div>';document.body.append(d)})}</script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-let bytes,doc,cur=0,ann=[],tool='move',color='#e14016',tsize=18,sw=3,S=1,fname='documento',drag=null,det={text:[],imgs:[]},sels=[],lp=0,zm=1;
+let bytes,doc,cur=0,ann=[],tool='move',color='#e14016',tsize=18,sw=3,S=1,fname='documento',drag=null,det={text:[],imgs:[]},sels=[],lp=0,zm=1,tfont='H',tbold=false,titalic=false,secure=false,cleaned=0,rasterized=0,hist=[],hix=-1,hsaved=0,histLock=false,histKeep=false,hct=0;
+const paintHooks=[];
 const PAL=['#e14016','#b8300f','#0a7c42','#3ccf84','#0d0f14','#3a3d4a','#8c8fa0','#ffffff'];
 const rgb=h=>{const n=parseInt(h.slice(1),16);return PDFLib.rgb((n>>16)/255,((n>>8)&255)/255,(n&255)/255)};
-const clean=t=>[...t.replace(/\r/g,'').replace(/\t/g,'    ')].map(c=>c==='\n'||c.charCodeAt(0)<256?c:'?').join('');
+const WIN=new Set([...'€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ']);
+const clean=t=>[...t.replace(/\r/g,'').replace(/\t/g,'    ')].map(c=>{const n=c.charCodeAt(0);if(c==='\n'||(n>=32&&n<127)||(n>=160&&n<256)||WIN.has(c))return c;if(n<32||n===127)return '';cleaned++;return '?'}).join('');
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)}
 async function save(data,name){
   try{
@@ -186,9 +93,11 @@ async function save(data,name){
 }
 const need=()=>{if(!doc){toast('Abre un PDF primero');return true}};
 async function load(b,keep){
-  bytes=b;doc=await pdfjsLib.getDocument({data:b.slice()}).promise;
+  const old=doc;bytes=b;doc=await pdfjsLib.getDocument({data:b.slice()}).promise;
   if(!keep||ann.length!==doc.numPages)ann=Array.from({length:doc.numPages},()=>[]);
   cur=Math.min(cur,doc.numPages-1);$('#app').classList.add('has');await show();thumbs();
+  try{if(old&&old!==doc)old.destroy()}catch(e){}
+  if(!histLock&&!histKeep)hreset();
 }
 async function show(){
   const p=await doc.getPage(cur+1),v1=p.getViewport({scale:1}),d=devicePixelRatio||1;
@@ -209,55 +118,158 @@ function paint(extra){
     else if(a.t==='pic'){const k=a.cover;if(k){x.fillStyle=k.c;x.fillRect(k.x,k.y,k.w,k.h)}x.drawImage(a.img,a.x,a.y,a.w,a.h)}
     else if(a.t==='rect'){x.globalAlpha=a.a;x.fillRect(a.x,a.y,a.w,a.h);x.globalAlpha=1}
     else if(a.t==='pen'){x.lineWidth=a.w;x.beginPath();a.pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke()}
-    else{x.font=a.s+'px Helvetica,Arial,sans-serif';x.textBaseline='top';x.fillText(a.v,a.x,a.y)}
+    else if(a.t==='shp'){x.lineWidth=a.lw;if(a.s==='ell'){x.beginPath();x.ellipse(a.x+a.w/2,a.y+a.h/2,Math.max(a.w/2,.1),Math.max(a.h/2,.1),0,0,7);x.stroke()}else if(a.s==='box')x.strokeRect(a.x,a.y,a.w,a.h);else segs(a).forEach(g=>{x.beginPath();x.moveTo(g[0],g[1]);x.lineTo(g[2],g[3]);x.stroke()})}
+    else if(a.t==='note'){const L=noteLines(a),h=L.length*a.s*1.3+12;x.fillStyle=a.bg||'#fff1a8';x.fillRect(a.x,a.y,a.w,h);x.strokeStyle='#d6b400';x.lineWidth=.8;x.strokeRect(a.x,a.y,a.w,h);x.fillStyle=a.c;x.font=a.s+'px Helvetica,Arial,sans-serif';x.textBaseline='top';L.forEach((l,i)=>x.fillText(l,a.x+6,a.y+6+i*a.s*1.3))}
+    else{x.font=fcss(a);x.textBaseline='top';x.fillText(a.v,a.x,a.y)}
   });
+  paintHooks.forEach(f=>f(x));
   x.lineWidth=1;
   const tb=t=>x.strokeRect(t.x,t.base-t.s*.95,t.w,t.s*1.25);
   if(tool==='etext'){x.strokeStyle='rgba(225,64,22,.6)';det.text.forEach(tb)}
   if(tool==='move'){x.strokeStyle='#0a7c42';x.setLineDash([4,3]);det.imgs.filter(i=>!usedImg(i)).forEach(i=>x.strokeRect(i.x,i.y,i.w,i.h));x.setLineDash([]);x.strokeStyle='rgba(225,64,22,.35)';det.text.filter(t=>!usedTxt(t)).forEach(tb)}
   sels.forEach(a=>{const b=bbox(a);x.strokeStyle='#e14016';x.lineWidth=2;x.setLineDash([]);x.strokeRect(b.x,b.y,b.w,b.h)});
   if(drag&&drag.mq){const r=[Math.min(drag.x0,drag.x1),Math.min(drag.y0,drag.y1),Math.abs(drag.x1-drag.x0),Math.abs(drag.y1-drag.y0)];x.fillStyle='rgba(225,64,22,.08)';x.strokeStyle='#e14016';x.lineWidth=1;x.setLineDash([5,3]);x.fillRect(...r);x.strokeRect(...r);x.setLineDash([])}
+  if(!drag&&!histLock){clearTimeout(hct);hct=setTimeout(hcommit,300)}
 }
 const ov=$('#ov'),pt=e=>{const r=ov.getBoundingClientRect();return[(e.clientX-r.left)/S,(e.clientY-r.top)/S]};
+const SHP=['line','arrow','ell','box'];
 ov.onpointerdown=e=>{
   if(!doc||tool==='none'||e.button===2)return;const[x,y]=pt(e);
   if(tool==='etext'){e.preventDefault();return editText(x,y)}
   if(tool==='move'){e.preventDefault();return moveDown(e,x,y)}
   if(tool==='text'){e.preventDefault();return textBox(x,y)}
+  if(tool==='note'){e.preventDefault();return window.askNote&&askNote(x,y)}
   ov.setPointerCapture(e.pointerId);
-  drag=tool==='pen'?{t:'pen',pts:[[x,y]],c:color,w:sw}:{t:'rect',x,y,w:0,h:0,x0:x,y0:y,c:tool==='white'?'#ffffff':color,a:tool==='hl'?.35:1};
+  if(SHP.includes(tool))drag={t:'shp',s:tool,x0:x,y0:y,x1:x,y1:y,x2:x,y2:y,x,y,w:0,h:0,c:color,lw:sw};
+  else if(tool==='ul'||tool==='st')drag={ts:tool,mq:1,x0:x,y0:y,x1:x,y1:y};
+  else drag=tool==='pen'?{t:'pen',pts:[[x,y]],c:color,w:sw}:{t:'rect',x,y,w:0,h:0,x0:x,y0:y,c:tool==='white'?'#ffffff':tool==='red'?'#000000':color,a:tool==='hl'?.35:1,r:tool==='red'?1:undefined};
 };
 ov.onpointermove=e=>{
   if(!drag)return;const[x,y]=pt(e);
   if(drag.sx!==undefined&&!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>8){drag.moved=1;clearTimeout(lp)}
   if(drag.mv){const dx=x-drag.lx,dy=y-drag.ly;sels.forEach(a=>shift(a,dx,dy));drag.lx=x;drag.ly=y;return paint()}
   if(drag.mq){drag.x1=x;drag.y1=y;return paint()}
+  if(drag.t==='shp'){drag.x2=x;drag.y2=y;drag.x=Math.min(x,drag.x0);drag.y=Math.min(y,drag.y0);drag.w=Math.abs(x-drag.x0);drag.h=Math.abs(y-drag.y0);return paint(drag)}
   if(drag.t==='pen')drag.pts.push([x,y]);else{drag.x=Math.min(x,drag.x0);drag.y=Math.min(y,drag.y0);drag.w=Math.abs(x-drag.x0);drag.h=Math.abs(y-drag.y0)}
   paint(drag);
 };
 ov.onpointercancel=()=>{clearTimeout(lp);drag=null;paint()};
 ov.onpointerup=()=>{if(!drag)return;clearTimeout(lp);
-  if(drag.mq){const d=drag;drag=null;if(Math.abs(d.x1-d.x0)>3||Math.abs(d.y1-d.y0)>3)selectRect({x:Math.min(d.x0,d.x1),y:Math.min(d.y0,d.y1),w:Math.abs(d.x1-d.x0),h:Math.abs(d.y1-d.y0)},d.add);return paint()}
-  if(drag.mv){drag=null;return paint()}if(drag.t==='pen'?drag.pts.length>1:drag.w>2&&drag.h>2)ann[cur].push(drag);drag=null;paint()};
+  if(drag.mq){const d=drag;drag=null;if(d.ts){textMark(d);return paint()}if(Math.abs(d.x1-d.x0)>3||Math.abs(d.y1-d.y0)>3)selectRect({x:Math.min(d.x0,d.x1),y:Math.min(d.y0,d.y1),w:Math.abs(d.x1-d.x0),h:Math.abs(d.y1-d.y0)},d.add);return paint()}
+  if(drag.mv){drag=null;return paint()}
+  if(drag.t==='shp'){const d=drag,L=d.s==='line'||d.s==='arrow';drag=null;
+    if(L?Math.hypot(d.x2-d.x1,d.y2-d.y1)>3:(d.w>2&&d.h>2))ann[cur].push(L?{t:'shp',s:d.s,x1:d.x1,y1:d.y1,x2:d.x2,y2:d.y2,c:d.c,lw:d.lw}:{t:'shp',s:d.s,x:d.x,y:d.y,w:d.w,h:d.h,c:d.c,lw:d.lw});
+    return paint()}
+  if(drag.t==='pen'?drag.pts.length>1:drag.w>2&&drag.h>2)ann[cur].push(drag);drag=null;paint()};
 function textBox(x,y){
   const i=document.createElement('input');i.className='tb';
-  i.style.cssText=`left:${x*S}px;top:${y*S}px;font-size:${tsize*S}px;color:${color}`;
+  i.style.cssText=`left:${x*S}px;top:${y*S}px;font:${titalic?'italic ':''}${tbold?'bold ':''}${tsize*S}px ${FAM[tfont]};color:${color}`;
   $('#wrap').append(i);setTimeout(()=>i.focus(),0);let done=false;
-  const fin=()=>{if(done)return;done=true;const v=i.value.trim();i.remove();if(v){ann[cur].push({t:'text',x,y,s:tsize,c:color,v});paint()}};
+  const fin=()=>{if(done)return;done=true;const v=i.value.trim();i.remove();if(v){ann[cur].push({t:'text',x,y,s:tsize,c:color,v,f:tfont,b:tbold,i:titalic});paint()}};
   i.onblur=fin;i.onkeydown=e=>{if(e.key==='Enter')fin();if(e.key==='Escape'){i.value='';fin()}};
 }
 async function bake(){
-  const d=await PDFLib.PDFDocument.load(bytes),f=await d.embedFont(PDFLib.StandardFonts.Helvetica),pgs=d.getPages(),imgs=new Map();
+  cleaned=0;rasterized=0;
+  const d=await PDFLib.PDFDocument.load(bytes),pgs=d.getPages(),imgs=new Map(),fonts={},ras=new Set();
+  const F=async a=>{const k=fkey(a);return fonts[k]||(fonts[k]=await d.embedFont(PDFLib.StandardFonts[k]))};
   for(const l of ann)for(const a of l)if(a.t==='pic'){const u=a.img.toDataURL('image/png');imgs.set(a,await d.embedPng(Uint8Array.from(atob(u.split(',')[1]),c=>c.charCodeAt(0))))}
-  ann.forEach((list,i)=>{const pg=pgs[i],H=pg.getHeight();list.forEach(a=>{
-    if(a.t==='edit'){const k=a.cover;if(k)pg.drawRectangle({x:k.x,y:H-k.y-k.h,width:k.w,height:k.h,color:rgb(k.c)});if(a.v.trim())pg.drawText(clean(a.v),{x:a.tx,y:H-a.base,size:a.s,font:f,color:rgb(a.c)});return}
-    if(a.t==='pic'){const k=a.cover;if(k)pg.drawRectangle({x:k.x,y:H-k.y-k.h,width:k.w,height:k.h,color:rgb(k.c)});pg.drawImage(imgs.get(a),{x:a.x,y:H-a.y-a.h,width:a.w,height:a.h});return}
-    const c=rgb(a.c);
-    if(a.t==='text')pg.drawText(clean(a.v),{x:a.x,y:H-a.y-a.s*.8,size:a.s,font:f,color:c});
-    else if(a.t==='rect')pg.drawRectangle({x:a.x,y:H-a.y-a.h,width:a.w,height:a.h,color:c,opacity:a.a});
-    else for(let k=1;k<a.pts.length;k++)pg.drawLine({start:{x:a.pts[k-1][0],y:H-a.pts[k-1][1]},end:{x:a.pts[k][0],y:H-a.pts[k][1]},thickness:a.w,color:c,lineCap:1});
-  })});
+  for(let i=0;i<ann.length;i++){
+    const list=ann[i],pg=pgs[i];if(!pg||!list.length)continue;
+    const M=pgMap(pg),R=PDFLib.degrees(M.R);
+    const box=(x,y,w,h)=>{const p=M.P(x,y),q=M.P(x+w,y+h);return{x:Math.min(p[0],q[0]),y:Math.min(p[1],q[1]),width:Math.abs(q[0]-p[0]),height:Math.abs(q[1]-p[1])}};
+    const line=(x1,y1,x2,y2,w,c)=>{const p=M.P(x1,y1),q=M.P(x2,y2);pg.drawLine({start:{x:p[0],y:p[1]},end:{x:q[0],y:q[1]},thickness:w,color:c,lineCap:1})};
+    const txt=(v,x,y,s,font,c)=>{const p=M.P(x,y);pg.drawText(clean(v),{x:p[0],y:p[1],size:s,font,color:c,rotate:R})};
+    for(const a of list){
+      if(a.r||(secure&&(a.cover||a.k)))ras.add(i);
+      if(a.t==='edit'){const k=a.cover;if(k)pg.drawRectangle({...box(k.x,k.y,k.w,k.h),color:rgb(k.c)});if(a.v.trim())txt(a.v,a.tx,a.base,a.s,await F({}),rgb(a.c));continue}
+      if(a.t==='pic'){const k=a.cover;if(k)pg.drawRectangle({...box(k.x,k.y,k.w,k.h),color:rgb(k.c)});const p=M.P(a.x,a.y+a.h);pg.drawImage(imgs.get(a),{x:p[0],y:p[1],width:a.w,height:a.h,rotate:R});continue}
+      const c=rgb(a.c);
+      if(a.t==='text')txt(a.v,a.x,a.y+a.s*.8,a.s,await F(a),c);
+      else if(a.t==='rect')pg.drawRectangle({...box(a.x,a.y,a.w,a.h),color:c,opacity:a.a});
+      else if(a.t==='shp'){
+        if(a.s==='box')pg.drawRectangle({...box(a.x,a.y,a.w,a.h),borderColor:c,borderWidth:a.lw});
+        else if(a.s==='ell'){const p=M.P(a.x+a.w/2,a.y+a.h/2),sw=M.R%180;pg.drawEllipse({x:p[0],y:p[1],xScale:Math.max((sw?a.h:a.w)/2,.1),yScale:Math.max((sw?a.w:a.h)/2,.1),borderColor:c,borderWidth:a.lw})}
+        else segs(a).forEach(g=>line(g[0],g[1],g[2],g[3],a.lw,c));
+      }
+      else if(a.t==='note'){
+        const L=noteLines(a),h=L.length*a.s*1.3+12,f=await F({});
+        pg.drawRectangle({...box(a.x,a.y,a.w,h),color:rgb(a.bg||'#fff1a8'),borderColor:rgb('#d6b400'),borderWidth:.8});
+        L.forEach((t,j)=>{if(t.trim())txt(t,a.x+6,a.y+6+j*a.s*1.3+a.s*.8,a.s,f,c)});
+      }
+      else for(let k=1;k<a.pts.length;k++)line(a.pts[k-1][0],a.pts[k-1][1],a.pts[k][0],a.pts[k][1],a.w,c);
+    }
+  }
+  if(ras.size)await rasterize(d,ras);
+  if(cleaned)toast('Algunos caracteres no compatibles se guardaron como "?"');
   return d;
+}
+
+/* ---- geometría: coordenadas de la vista (px a escala 1) → espacio del PDF, con rotación y CropBox ---- */
+function pgMap(pg){
+  const cb=pg.getCropBox?pg.getCropBox():pg.getMediaBox(),R=((Math.round(pg.getRotation().angle)%360)+360)%360,w=cb.width,h=cb.height;
+  const P=R===90?(x,y)=>[cb.x+y,cb.y+x]:R===180?(x,y)=>[cb.x+w-x,cb.y+y]:R===270?(x,y)=>[cb.x+w-y,cb.y+h-x]:(x,y)=>[cb.x+x,cb.y+h-y];
+  return{R,vw:R%180?h:w,vh:R%180?w:h,P};
+}
+/* ---- fuentes ---- */
+const FAM={H:'Helvetica,Arial,sans-serif',T:'"Times New Roman",Times,serif',C:'"Courier New",Courier,monospace'};
+const FN={H:['Helvetica','HelveticaBold','HelveticaOblique','HelveticaBoldOblique'],T:['TimesRoman','TimesRomanBold','TimesRomanItalic','TimesRomanBoldItalic'],C:['Courier','CourierBold','CourierOblique','CourierBoldOblique']};
+const fcss=a=>`${a.i?'italic ':''}${a.b?'bold ':''}${a.s}px ${FAM[a.f]||FAM.H}`;
+const fkey=a=>(FN[a.f]||FN.H)[(a.b?1:0)+(a.i?2:0)];
+/* ---- formas y notas ---- */
+function segs(a){
+  if(a.s!=='line'&&a.s!=='arrow')return[];
+  const g=[[a.x1,a.y1,a.x2,a.y2]];
+  if(a.s==='arrow'){const th=Math.atan2(a.y2-a.y1,a.x2-a.x1),L=Math.max(9,a.lw*4.5);for(const d of[2.6,-2.6])g.push([a.x2,a.y2,a.x2+L*Math.cos(th+d),a.y2+L*Math.sin(th+d)])}
+  return g;
+}
+function noteLines(a){
+  const x=$('#ov').getContext('2d');x.save();x.font=a.s+'px Helvetica,Arial,sans-serif';const W=a.w-12,out=[];
+  for(const raw of String(a.v).split('\n')){let line='';for(const w of raw.split(' ')){const t=line?line+' '+w:w;if(x.measureText(t).width>W&&line){out.push(line);line=w}else line=t}out.push(line)}
+  x.restore();return out;
+}
+const noteH=a=>noteLines(a).length*a.s*1.3+12;
+function textMark(d){
+  const r={x:Math.min(d.x0,d.x1),y:Math.min(d.y0,d.y1),w:Math.abs(d.x1-d.x0),h:Math.abs(d.y1-d.y0)};let n=0;
+  det.text.forEach(t=>{const cx=t.x+t.w/2,cy=t.base-t.s*.3;if(cx>=r.x&&cx<=r.x+r.w&&cy>=r.y&&cy<=r.y+r.h){const y=d.ts==='ul'?t.base+t.s*.14:t.base-t.s*.3;ann[cur].push({t:'shp',s:'line',x1:t.x,y1:y,x2:t.x+t.w,y2:y,c:color,lw:Math.max(1,t.s*.07)});n++}});
+  if(!n)toast('Arrastra sobre texto del PDF para '+(d.ts==='ul'?'subrayarlo':'tacharlo'));
+}
+/* ---- historial completo (deshacer / rehacer, también de operaciones de página) ---- */
+const imgIds=new WeakMap();let imgN=0;const imgId=c=>{if(!imgIds.has(c))imgIds.set(c,++imgN);return imgIds.get(c)};
+const cl=a=>{const c={...a};if(a.pts)c.pts=a.pts.map(p=>[...p]);if(a.cover)c.cover={...a.cover};if(a.o)c.o={...a.o};return c};
+function pristine(a){const o=a.o;if(!o||!a.cover)return false;if(a.t==='edit')return a.v===o.v&&a.tx===o.tx&&a.base===o.base&&a.s===o.s&&a.c===o.c;if(a.t==='pic')return a.x===o.x&&a.y===o.y&&a.w===o.w&&a.h===o.h;return false}
+const hsig=()=>JSON.stringify(ann.map(l=>l.filter(a=>!pristine(a)).map(a=>{const{img,...r}=a;if(img)r.img=imgId(img);return r})));
+const hsnap=()=>({b:bytes,a:ann.map(l=>l.map(cl)),cur,s:hsig()});
+function hreset(){hist=[hsnap()];hix=0;hsaved=0}
+function hcommit(){
+  clearTimeout(hct);if(!doc||histLock||hix<0)return;
+  const s=hsig(),h=hist[hix];if(h.s===s&&h.b===bytes)return;
+  if(hsaved>hix)hsaved=-1;hist.length=hix+1;hist.push(hsnap());
+  if(hist.length>120){hist.shift();hsaved--}hix=hist.length-1;
+}
+const hdirty=()=>{hcommit();return !!doc&&hix!==hsaved};
+async function hrestore(e,pg){
+  histLock=true;
+  try{
+    if(e.b!==bytes)await load(e.b,true);
+    ann=e.a.map(l=>l.map(cl));sels=[];
+    if(pg!==undefined&&pg<doc.numPages&&pg!==cur){cur=pg;await show()}
+    paint();
+  }finally{histLock=false}
+}
+async function undo(){hcommit();if(!doc||hix<=0)return toast('No hay nada que deshacer');const pg=hist[hix].cur;hix--;await hrestore(hist[hix],pg)}
+async function redo(){hcommit();if(!doc||hix>=hist.length-1)return toast('No hay nada que rehacer');hix++;await hrestore(hist[hix],hist[hix].cur)}
+/* ---- censura real: la página se convierte en imagen, así el texto de debajo desaparece ---- */
+async function rasterize(d,idx){
+  const pj=await pdfjsLib.getDocument({data:await d.save()}).promise;
+  for(const i of [...idx].sort((a,b)=>a-b)){
+    const p=await pj.getPage(i+1),v1=p.getViewport({scale:1}),k=Math.min(2.5,3600/Math.max(v1.width,v1.height)),v=p.getViewport({scale:k}),c=document.createElement('canvas');
+    c.width=Math.ceil(v.width);c.height=Math.ceil(v.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    await p.render({canvasContext:x,viewport:v}).promise;
+    const u=c.toDataURL('image/jpeg',.9),img=await d.embedJpg(Uint8Array.from(atob(u.split(',')[1]),ch=>ch.charCodeAt(0)));
+    d.insertPage(i,[v1.width,v1.height]).drawImage(img,{x:0,y:0,width:v1.width,height:v1.height});d.removePage(i+1);
+  }
+  try{pj.destroy()}catch(e){}
+  rasterized=idx.size||idx.length||0;
 }
 
 async function detect(p,v1){
@@ -294,34 +306,38 @@ function inkIn(x,y,w,h,bg){
 const ikey=i=>'i'+Math.round(i.x)+','+Math.round(i.y),tkey=t=>'t'+Math.round(t.x)+','+Math.round(t.base);
 function usedImg(i){return ann[cur].some(a=>a.k===ikey(i))}
 function usedTxt(t){return ann[cur].some(a=>a.k===tkey(t))}
-function tw(a){const x=$('#ov').getContext('2d');x.save();x.font=a.s+'px Helvetica,Arial,sans-serif';const w=x.measureText(a.v).width;x.restore();return w}
+function tw(a){const x=$('#ov').getContext('2d');x.save();x.font=fcss(a.t==='edit'?{s:a.s}:a);const w=x.measureText(a.v).width;x.restore();return w}
 function bbox(a){
   if(a.t==='text')return{x:a.x,y:a.y,w:Math.max(tw(a),8),h:a.s*1.2};
   if(a.t==='edit')return{x:a.tx,y:a.base-a.s*.95,w:Math.max(tw(a),8),h:a.s*1.25};
+  if(a.t==='note')return{x:a.x,y:a.y,w:a.w,h:noteH(a)};
+  if(a.t==='shp'&&a.x1!==undefined)return{x:Math.min(a.x1,a.x2)-a.lw,y:Math.min(a.y1,a.y2)-a.lw,w:Math.abs(a.x2-a.x1)+2*a.lw,h:Math.abs(a.y2-a.y1)+2*a.lw};
   if(a.t==='pen'){const xs=a.pts.map(p=>p[0]),ys=a.pts.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys);return{x:x-a.w,y:y-a.w,w:Math.max(...xs)-x+2*a.w,h:Math.max(...ys)-y+2*a.w}}
   return{x:a.x,y:a.y,w:a.w,h:a.h};
 }
-function shift(a,dx,dy){if(a.t==='pen')a.pts.forEach(p=>{p[0]+=dx;p[1]+=dy});else if(a.t==='edit'){a.tx+=dx;a.base+=dy}else{a.x+=dx;a.y+=dy}}
+function shift(a,dx,dy){if(a.t==='pen')a.pts.forEach(p=>{p[0]+=dx;p[1]+=dy});else if(a.t==='shp'&&a.x1!==undefined){a.x1+=dx;a.x2+=dx;a.y1+=dy;a.y2+=dy}else if(a.t==='edit'){a.tx+=dx;a.base+=dy}else{a.x+=dx;a.y+=dy}}
 function scaleA(a,k){
   const b=bbox(a),cx=b.x+b.w/2,cy=b.y+b.h/2;
   if(a.t==='pen'){a.pts.forEach(p=>{p[0]=cx+(p[0]-cx)*k;p[1]=cy+(p[1]-cy)*k});a.w*=k}
+  else if(a.t==='shp'&&a.x1!==undefined){[['x1','y1'],['x2','y2']].forEach(([u,v])=>{a[u]=cx+(a[u]-cx)*k;a[v]=cy+(a[v]-cy)*k})}
+  else if(a.t==='note'){a.w*=k;a.s*=k}
   else if(a.t==='text'||a.t==='edit')a.s*=k;
   else{a.w*=k;a.h*=k;a.x=cx-a.w/2;a.y=cy-a.h/2}
 }
-function inputAt(x,y,h,w,s,c,val,done){
+function inputAt(x,y,h,w,s,c,val,done,fa){
   const i=document.createElement('input');i.className='tb';i.value=val;
-  i.style.cssText=`left:${x*S}px;top:${y*S}px;height:${h*S}px;width:${w*S}px;font-size:${s*S}px;color:${c};box-sizing:border-box`;
+  i.style.cssText=`left:${x*S}px;top:${y*S}px;height:${h*S}px;width:${w*S}px;font-size:${s*S}px;color:${c};box-sizing:border-box${fa?`;font-family:${FAM[fa.f]||FAM.H};font-weight:${fa.b?'bold':'normal'};font-style:${fa.i?'italic':'normal'}`:''}`;
   $('#wrap').append(i);setTimeout(()=>{i.focus();i.select()},0);let d=false;
   const fin=()=>{if(d)return;d=true;const v=i.value;i.remove();done(v)};
   i.onblur=fin;i.onkeydown=e=>{if(e.key==='Enter')fin();if(e.key==='Escape'){i.value=val;fin()}};
 }
 function textToEdit(t){
-  const top=t.base-t.s*.95,hh=t.s*1.25,bg=bgAround(t.x,top,t.w,hh),a={t:'edit',cover:{x:t.x-1.5,y:top-1,w:t.w+3,h:hh+2,c:bg},tx:t.x,base:t.base,s:t.s,c:inkIn(t.x,top,t.w,hh,bg),v:t.str,k:tkey(t)};
+  const top=t.base-t.s*.95,hh=t.s*1.25,bg=bgAround(t.x,top,t.w,hh),a={t:'edit',cover:{x:t.x-1.5,y:top-1,w:t.w+3,h:hh+2,c:bg},tx:t.x,base:t.base,s:t.s,c:inkIn(t.x,top,t.w,hh,bg),v:t.str,k:tkey(t)};a.o={v:a.v,tx:a.tx,base:a.base,s:a.s,c:a.c};
   ann[cur].push(a);return a;
 }
 function editText(x,y){
-  const ah=[...ann[cur]].reverse().find(a=>{if(a.t!=='edit'&&a.t!=='text')return;const b=bbox(a);return x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h});
-  if(ah){const b=bbox(ah);return inputAt(b.x,b.y,b.h,b.w+40/S,ah.s,ah.c,ah.v,v=>{ah.v=v;paint()})}
+  const ah=[...ann[cur]].reverse().find(a=>{if(a.t!=='edit'&&a.t!=='text'&&a.t!=='note')return;const b=bbox(a);return x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h});
+  if(ah){const b=bbox(ah);if(ah.t==='note')return window.askNote&&askNote(ah.x,ah.y,ah);return inputAt(b.x,b.y,b.h,b.w+40/S,ah.s,ah.c,ah.v,v=>{ah.v=v;paint()},ah.t==='text'?ah:null)}
   const t=det.text.find(t=>x>=t.x-2&&x<=t.x+t.w+2&&y>=t.base-t.s&&y<=t.base+t.s*.3);
   if(!t)return toast('Toca directamente sobre un texto del PDF');
   const top=t.base-t.s*.95,hh=t.s*1.25;
@@ -336,7 +352,7 @@ function extract(b){
   if(!hi||hi.n!==tok){toast('Preparando la imagen… vuelve a tocarla');return null}
   const R=hi.R,o=document.createElement('canvas');o.width=Math.max(1,Math.round(b.w*R));o.height=Math.max(1,Math.round(b.h*R));
   o.getContext('2d').drawImage(hi.c,b.x*R,b.y*R,b.w*R,b.h*R,0,0,o.width,o.height);
-  const a={t:'pic',x:b.x,y:b.y,w:b.w,h:b.h,img:o,k:ikey(b),cover:{x:b.x-1,y:b.y-1,w:b.w+2,h:b.h+2,c:bgAround(b.x,b.y,b.w,b.h)}};
+  const a={t:'pic',x:b.x,y:b.y,w:b.w,h:b.h,img:o,k:ikey(b),cover:{x:b.x-1,y:b.y-1,w:b.w+2,h:b.h+2,c:bgAround(b.x,b.y,b.w,b.h)}};a.o={x:a.x,y:a.y,w:a.w,h:a.h};
   ann[cur].push(a);return a;
 }
 function pick(x,y){
@@ -389,7 +405,7 @@ function openMenu(cx,cy){
   it('Eliminar',del,n>0);
   m.append(document.createElement('hr'));
   it('Seleccionar todo',selAll);
-  it('Deshacer',()=>{ann[cur].pop();sels=[];paint()},ann[cur].length>0);
+  it('Deshacer',()=>undo(),hix>0);
   document.body.append(m);
   const r=m.getBoundingClientRect();m.style.left=Math.max(4,Math.min(cx,innerWidth-r.width-8))+'px';m.style.top=Math.max(4,Math.min(cy,innerHeight-r.height-8))+'px';
 }
@@ -404,12 +420,13 @@ addEventListener('keydown',e=>{
   const k=e.key,m=e.ctrlKey||e.metaKey;
   if(k==='Escape'){sels=[];closeMenu();paint()}
   else if(m&&k.toLowerCase()==='a'){e.preventDefault();selAll()}
-  else if(m&&k.toLowerCase()==='z'){e.preventDefault();ann[cur].pop();sels=[];paint()}
+  else if(m&&k.toLowerCase()==='z'&&!e.shiftKey){e.preventDefault();undo()}
+  else if(m&&(k.toLowerCase()==='y'||(k.toLowerCase()==='z'&&e.shiftKey))){e.preventDefault();redo()}
   else if(sels.length&&(k==='Delete'||k==='Backspace')){e.preventDefault();del()}
   else if(sels.length&&k.startsWith('Arrow')){e.preventDefault();const st=e.shiftKey?10:1,v={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[k];sels.forEach(a=>shift(a,v[0],v[1]));paint()}
 });
-const HINTS={etext:'Toca un texto dentro de los recuadros rojos y escribe el cambio.',move:'Arrastra cualquier texto, imagen o trazo para moverlo. Arrastra en un espacio vacío para seleccionar varios, o usa Shift/Ctrl + clic. Clic derecho (o mantener pulsado) para más opciones.'};
-async function struct(fn){if(need())return;const d=await bake(),r=(await fn(d))||d;await load(await r.save())}
+const HINTS={note:'Toca la página donde quieres la nota adhesiva. Para editarla: clic derecho sobre ella.',ul:'Arrastra un recuadro sobre el texto del PDF que quieres subrayar.',st:'Arrastra un recuadro sobre el texto del PDF que quieres tachar.',red:'Arrastra sobre lo que quieres censurar. Al guardar, esas páginas se convierten en imagen para borrar el texto de verdad.',etext:'Toca un texto dentro de los recuadros rojos y escribe el cambio.',move:'Arrastra cualquier texto, imagen o trazo para moverlo. Arrastra en un espacio vacío para seleccionar varios, o usa Shift/Ctrl + clic. Clic derecho (o mantener pulsado) para más opciones.'};
+async function struct(fn){if(need())return;hcommit();const d=await bake(),r=(await fn(d))||d;histKeep=true;try{await load(await r.save())}finally{histKeep=false}hcommit()}
 const reorder=order=>async d=>{const n=await PDFLib.PDFDocument.create();(await n.copyPages(d,order)).forEach(p=>n.addPage(p));return n};
 async function thumbs(){
   const box=$('#th');box.innerHTML='';
@@ -462,7 +479,7 @@ const A={
 function move(dir){if(need())return;const n=cur+dir;if(n<0||n>=doc.numPages)return;const o=[...Array(doc.numPages).keys()];[o[cur],o[n]]=[o[n],o[cur]];cur=n;struct(reorder(o))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)A[b.dataset.act]()});
 $('#bOpen').onclick=A.open;
-$('#bSave').onclick=async()=>{if(need())return;await save(await(await bake()).save(),fname+'-editado.pdf')};
+$('#bSave').onclick=async()=>{if(need())return;hcommit();const d=await bake();if(await save(await d.save(),fname+'-editado.pdf')){hsaved=hix;if(rasterized)toast('Guardado. Las páginas con censura se convirtieron en imagen')}};
 $('#fPdf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;fname=f.name.replace(/\.pdf$/i,'');cur=0;ann=[];
   try{await load(new Uint8Array(await f.arrayBuffer()))}catch(x){toast('No se pudo abrir ese PDF')}};
 $('#fMerge').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -470,7 +487,7 @@ $('#fMerge').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 $('#fImg').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)try{await imgs2pdf(fs)}catch(x){toast('No se pudo leer una de las imágenes')}};
 $('#zi').onclick=()=>{if(doc){zm=Math.min(2.5,zm*1.25);show()}};$('#zo').onclick=()=>{if(doc){zm=Math.max(.5,zm/1.25);show()}};
 $('#prev').onclick=()=>{if(doc&&cur>0){cur--;show()}};$('#next').onclick=()=>{if(doc&&cur<doc.numPages-1){cur++;show()}};
-$('#undo').onclick=()=>{if(doc){ann[cur].pop();paint()}};$('#clr').onclick=()=>{if(doc){ann[cur]=[];paint()}};
+$('#undo').onclick=()=>{if(doc)undo()};$('#redo').onclick=()=>{if(doc)redo()};$('#clr').onclick=()=>{if(doc){ann[cur]=[];paint()}};
 $$('[data-tab]').forEach(b=>b.onclick=()=>{$$('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));$$('.pn').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.tab))});
 $$('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;$$('[data-tool]').forEach(x=>x.setAttribute('aria-pressed',x===b));ov.style.touchAction=tool==='none'?'auto':'none';ov.style.cursor=tool==='none'?'default':'crosshair';sels=[];closeMenu();$('#hint').textContent=HINTS[tool]||'';paint()});
 $$('[data-th]').forEach(b=>b.onclick=()=>{$$('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b));b.dataset.th==='auto'?document.documentElement.removeAttribute('data-theme'):document.documentElement.dataset.theme=b.dataset.th});
@@ -482,6 +499,9 @@ let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(doc
 </script>
 <script src="js/office.js"></script>
 <script src="js/scan.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/features.js"></script>
+<script src="js/pages.js"></script>
 <script>if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>

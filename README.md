@@ -2,12 +2,17 @@
 
 Editor de PDF que corre 100 % en el navegador (nada se sube a ningún servidor).
 
-- **Editar:** texto, resaltar, rectángulos, tachar, lápiz, deshacer.
+- **Editar:** texto (fuente, negrita, cursiva), editar texto del PDF, resaltar, subrayar y tachar sobre texto real, líneas, flechas, elipses, recuadros, lápiz, notas adhesivas, **deshacer y rehacer completos** (también de páginas).
+- **Buscar** en todo el PDF (`Ctrl+F`, sin acentos ni mayúsculas), **firma rápida** guardada en el navegador, **fecha**, **imprimir** (`Ctrl+P`) y **compartir**.
+- **Censurar de verdad:** las páginas con censura se convierten en imagen, el texto original desaparece. «Privacidad» hace lo mismo con toda página editada.
+- **Formularios:** rellenar campos y aplanarlos.
+- **Arrastrar y soltar** PDF o imágenes; **recuperación automática** del trabajo si se cierra la pestaña.
 - **Diseñar:** paleta de colores, tamaño de texto, grosor, tema claro/oscuro.
-- **Páginas:** girar, mover, eliminar y unir PDF.
+- **Páginas:** girar, mover (también arrastrando miniaturas), eliminar, duplicar, unir en la posición elegida, dividir (ZIP), extraer, recortar, marca de agua y numeración.
 - **Convertir:** PDF → PNG (página o .zip), PDF → texto, imágenes → PDF, texto → PDF.
 - **Office:** Word (.docx), Excel (.xlsx/.xls/.csv) y PowerPoint (.pptx) → PDF; PDF → Word, Excel y PowerPoint.
 - **Escáner:** toma fotos con la cámara, endereza el documento, lo sanea (color, grises o blanco y negro) y crea un PDF.
+- **Clic derecho** (o mantener pulsado en el móvil): copiar, cortar, pegar, duplicar, color, orden, alinear, añadir texto o imagen, zoom y operaciones de página. Atajos: pulsa `?`.
 - **Móvil:** se instala como app (PWA) desde el menú del navegador: «Añadir a pantalla de inicio».
 
 Estilo, colores y animaciones inspirados en la app Android Claro GT.
@@ -22,10 +27,12 @@ Estilo, colores y animaciones inspirados en la app Android Claro GT.
 
 ## Estructura
 
-`index.html` (app), `js/office.js` (conversiones), `js/scan.js` (escáner), `sw.js` + `manifest.webmanifest` + `icons/` (instalación en móvil).
+`index.html` (app y motor de edición), `css/app.css` (diseño), `js/ui.js` (cinta, clic derecho, atajos, animaciones), `js/features.js` (buscar, firma, notas, imprimir, soltar, recuperación), `js/pages.js` (dividir, extraer, recortar, marca de agua, numeración, formularios), `js/office.js` (conversiones), `js/scan.js` (escáner), `sw.js` + `manifest.webmanifest` + `icons/` (instalación en móvil).
 
 ## Notas
 
+- Las páginas rasterizadas por censura pierden texto seleccionable, enlaces y formularios (es el precio de la censura real).
+- Caracteres fuera de Windows-1252 (p. ej. chino) se guardan como «?» en texto añadido.
 - La cámara en vivo solo funciona por HTTPS (GitHub Pages lo es).
 - Las conversiones de Office son aproximadas: conservan texto, tablas simples e imágenes, no el diseño exacto.
 

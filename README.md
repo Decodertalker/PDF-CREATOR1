@@ -3,6 +3,7 @@
 Editor de PDF que corre 100 % en el navegador (nada se sube a ningún servidor).
 
 - **Editar:** texto (fuente, negrita, cursiva), editar texto del PDF, resaltar, subrayar y tachar sobre texto real, líneas, flechas, elipses, recuadros, lápiz, notas adhesivas, **deshacer y rehacer completos** (también de páginas).
+- **Borrar texto del PDF de verdad:** el hueco ya no se puede seleccionar por error (antes, al borrarlo, el texto original reaparecía); se recupera solo con Deshacer. El relleno imita el fondo y respeta líneas largas; en Seleccionar solo se resalta el texto bajo el cursor.
 - **Guías de alineación** al mover (líneas magenta e imán a bordes, centros y línea base de otros textos; mantén `Alt` para mover libre).
 - **Buscar** en todo el PDF (`Ctrl+F`, sin acentos ni mayúsculas), **firma rápida** guardada en el navegador, **fecha**, **imprimir** (`Ctrl+P`) y **compartir**.
 - **Censurar de verdad:** las páginas con censura se convierten en imagen, el texto original desaparece. «Privacidad» hace lo mismo con toda página editada.
@@ -46,3 +47,7 @@ Para uso sin conexión, descarga esos archivos al repo y cambia las rutas en `in
 ## Licencia
 
 MIT
+
+
+## Estructura al publicar
+`index.html` ya incluye los estilos y todo el código nuevo dentro (no depende de carpetas nuevas). Solo necesita al lado `js/office.js`, `js/scan.js`, `manifest.webmanifest`, `sw.js` e `icons/`. La carpeta `src/` es el código fuente y no es necesaria para que funcione.

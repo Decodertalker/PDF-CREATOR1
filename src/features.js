@@ -1,4 +1,4 @@
-/* Taller PDF v2.0 — funciones nuevas: buscar, firma, fecha, notas, imprimir, compartir,
+/* PDFCHAR v2.3 — funciones nuevas: buscar, firma, fecha, notas, imprimir, compartir,
    arrastrar y soltar, autoguardado/recuperación, fuentes y modo privado. */
 (()=>{
 const Q=s=>document.querySelector(s),QQ=s=>[...document.querySelectorAll(s)];

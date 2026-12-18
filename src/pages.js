@@ -1,4 +1,4 @@
-/* Taller PDF v2.0 — operaciones de páginas: dividir, extraer, unir en posición, recortar,
+/* PDFCHAR v2.3 — operaciones de páginas: dividir, extraer, unir en posición, recortar,
    marca de agua, numeración, formularios y reordenar miniaturas arrastrando. */
 (()=>{
 const Q=s=>document.querySelector(s);

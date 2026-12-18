@@ -1,4 +1,4 @@
-/* Taller PDF — Imagen a texto (OCR). Función aparte: no toca el PDF abierto.
+/* PDFCHAR — Imagen a texto (OCR). Función aparte: no toca el PDF abierto.
    Usa Tesseract.js, que se descarga solo la primera vez que se usa (hace falta conexión). */
 (()=>{
 const TP=window.TP,Q=s=>document.querySelector(s);

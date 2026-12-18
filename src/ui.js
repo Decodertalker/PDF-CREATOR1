@@ -1,4 +1,4 @@
-/* Taller PDF v2.0 — capa de interfaz.
+/* PDFCHAR v2.3 — capa de interfaz.
    Añade cinta de opciones, menú de clic derecho, atajos y transiciones SIN modificar el motor de edición
    (index.html). Solo usa las funciones y variables que el motor ya expone. */
 (()=>{
@@ -182,7 +182,7 @@ function showKeys(){
   </div>`,[{label:'Entendido',value:true}]);
 }
 function showAbout(){
-  dialog('Taller PDF v2.0',`<p>Editor de PDF que funciona 100&nbsp;% en tu navegador: nada se sube a ningún servidor.</p><p style="margin-top:10px;font-size:13px">Usa pdf-lib, pdf.js, JSZip, mammoth, SheetJS y PptxGenJS.</p>`,[{label:'Cerrar',value:true}]);
+  dialog('PDFCHAR v2.3',`<p>Editor de PDF que funciona 100&nbsp;% en tu navegador: nada se sube a ningún servidor.</p><p style="margin-top:10px;font-size:13px">Usa pdf-lib, pdf.js, JSZip, mammoth, SheetJS y PptxGenJS.</p>`,[{label:'Cerrar',value:true}]);
 }
 
 /* ============ portapapeles interno, color, orden, alinear ============ */
@@ -344,7 +344,7 @@ const pageItems=()=>[
   {icon:'trash',label:'Eliminar página',danger:true,on:!!doc&&doc.numPages>1,fn:()=>A.del()}
 ];
 function emptyMenu(){
-  return[{head:'Taller PDF'},
+  return[{head:'PDFCHAR'},
     {icon:'open',label:'Abrir PDF…',key:'Ctrl O',fn:()=>A.open()},
     '-',
     {icon:'scan',label:'Escanear con la cámara',fn:()=>A.scan()},

@@ -1,4 +1,4 @@
-# Taller PDF
+# PDFCHAR
 
 Editor de PDF que corre 100 % en el navegador (nada se sube a ningún servidor).
 
@@ -51,3 +51,6 @@ MIT
 
 ## Estructura al publicar
 `index.html` ya incluye los estilos y todo el código nuevo dentro (no depende de carpetas nuevas). Solo necesita al lado `js/office.js`, `js/scan.js`, `manifest.webmanifest`, `sw.js` e `icons/`. La carpeta `src/` es el código fuente y no es necesaria para que funcione.
+
+## Diagnóstico
+Ayuda → Diagnóstico (o `Ctrl+Mayús+L` para marcar un momento). Guarda en memoria los últimos movimientos y, al descargar, genera un ZIP con el informe y fotos de la página con los cuadros de relleno resaltados. No se envía nada automáticamente.

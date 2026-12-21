@@ -56,4 +56,4 @@ MIT
 Ayuda → Diagnóstico (o `Ctrl+Mayús+L` para marcar un momento). Guarda en memoria los últimos movimientos y, al descargar, genera un ZIP con el informe y fotos de la página con los cuadros de relleno resaltados. No se envía nada automáticamente.
 
 ## Acceso
-Al abrir pide usuario y contraseña (administrador: admin). El administrador crea y elimina usuarios desde Ayuda → Usuarios. Es una web estática: los usuarios viven en el navegador de cada equipo y la puerta no sustituye a una seguridad real de servidor.
+Al abrir pide usuario y contraseña. El administrador crea y elimina usuarios desde Ayuda → Usuarios. Es una web estática: los usuarios viven en el navegador de cada equipo y la puerta no sustituye a una seguridad real de servidor.

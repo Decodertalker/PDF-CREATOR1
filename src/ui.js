@@ -402,11 +402,12 @@ function objMenu(h,pos){
     {icon:'doc',label:'Página '+(cur+1)+' de '+doc.numPages,sub:pageItems()}
   ];
 }
+const withTbl=(items,pos)=>{const t=window.TPTables&&TPTables.menu?TPTables.menu(pos):[];return t.length?[...t,'-',...items]:items};
 /* El motor llama a openMenu() desde la pulsación larga (móvil); aquí se reemplaza por el menú ampliado. */
 window.openMenu=function(cx,cy){
   if(!doc)return showMenu(emptyMenu(),cx,cy);
   const pos=pt({clientX:cx,clientY:cy}),h=sels.length?{a:sels[sels.length-1]}:hitAt(pos[0],pos[1]);
-  showMenu(h.a||h.t||h.im?objMenu(h,pos):pageMenu(pos),cx,cy);
+  showMenu(withTbl(h.a||h.t||h.im?objMenu(h,pos):pageMenu(pos),pos),cx,cy);
 };
 Q('#ov').oncontextmenu=null;
 document.addEventListener('contextmenu',e=>{
@@ -420,7 +421,7 @@ document.addEventListener('contextmenu',e=>{
     const pos=pt(e),h=hitAt(pos[0],pos[1]);
     if(h.a){if(!sels.includes(h.a))sels=[h.a]}else if(!h.t&&!h.im)sels=[];
     paint();
-    return showMenu(h.a||h.t||h.im?objMenu(h,pos):pageMenu(pos),e.clientX,e.clientY);
+    return showMenu(withTbl(h.a||h.t||h.im?objMenu(h,pos):pageMenu(pos),pos),e.clientX,e.clientY);
   }
   showMenu(pageMenu(null),e.clientX,e.clientY);
 },true);
@@ -457,7 +458,7 @@ Q('#stage').addEventListener('wheel',e=>{
   wt=setTimeout(()=>{const s=wz;wz=0;if(Math.abs(s)<1)return;const f=Math.exp(-s/220);zm=Math.max(.5,Math.min(2.5,zm*f));show()},90);
 },{passive:false});
 
-window.TP={UI,dialog,confirmDlg,showMenu,toClip,insertImage,goTab,get imgAt(){return imgAt}};
+window.TP={UI,dialog,confirmDlg,showMenu,toClip,insertImage,goTab,hitAt,get imgAt(){return imgAt}};
 
 /* ============ final de la pantalla de inicio ============ */
 const sp=Q('#splash');

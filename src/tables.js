@@ -1,0 +1,219 @@
+/* Tablas del PDF: reconoce los recuadros tipo Excel de la página y deja agregar / quitar filas y columnas.
+   Al primer cambio la tabla se "congela": se tapa la original y se redibuja con líneas, rellenos y textos editables
+   (objetos normales: se pueden mover, deshacer y se guardan en el PDF). La estructura se guarda en un objeto
+   invisible (tm) para poder volver a editarla. */
+(()=>{
+const C=()=>window.TPConvert,J=o=>JSON.parse(JSON.stringify(o)),uid=()=>'tb'+Math.random().toString(36).slice(2,8);
+const AX={row:{p:'r',s:'rs',g:'ys',lo:'bt',hi:'bb',q:'c',qs:'cs',qg:'xs',qlo:'bl',qhi:'br'},col:{p:'c',s:'cs',g:'xs',lo:'bl',hi:'br',q:'r',qs:'rs',qg:'ys',qlo:'bt',qhi:'bb'}};
+const mc=document.createElement('canvas').getContext('2d'),cellRect=(m,k)=>({x0:m.xs[k.c],x1:m.xs[k.c+k.cs],y0:m.ys[k.r],y1:m.ys[k.r+k.rs]});
+const TT={last:null,show:false,det:{doc:null,p:{},v:{}}};
+window.TPTables=TT;
+
+/* ---------- detección en la página actual ---------- */
+function detect(){
+  const d=TT.det;if(d.doc!==doc){d.doc=doc;d.p={};d.v={}}
+  const pg=cur;
+  if(!d.p[pg]&&C())d.p[pg]=C().analyze(doc,pg+1).then(m=>{d.v[pg]=m;return m}).catch(e=>{d.v[pg]=null;try{TPDebug.log('tabla-detect',{m:String(e&&e.message||e)})}catch(x){}return null});
+  return d.p[pg]||Promise.resolve(null);
+}
+const detected=()=>(TT.det.doc===doc&&TT.det.v[cur])||null;
+
+/* ---------- modelo ---------- */
+function fromDetected(t,pm){
+  const cells=t.cells.map(k=>{
+    const ps=[];
+    C().toLines(k.tx.filter(q=>!usedTxt({x:q.x,base:q.y}))).forEach(l=>l.seg.forEach(g=>{
+      const al=C().alignIn({x0:g.x,x1:g.x1},k.x0,k.x1),dx=al==='right'?g.x1-k.x1:al==='center'?(g.x+g.x1)/2-(k.x0+k.x1)/2:g.x-k.x0;
+      ps.push({t:g.t,s:Math.round(g.s*10)/10,b:!!g.b,i:!!g.i,al,dx,dy:g.y-k.y0,c:'#000000'});
+    }));
+    return{r:k.r,c:k.c,rs:k.rs,cs:k.cs,fl:C().cellFill(pm,k),bt:k.bt,bb:k.bb,bl:k.bl,br:k.br,ps};
+  });
+  return{lw:pm.lw||.8,xs:t.xs.slice(),ys:t.ys.slice(),cells};
+}
+function build(m,id){
+  const out=[],nr=m.ys.length-1,nc=m.xs.length-1;
+  m.cells.forEach(k=>{const R=cellRect(m,k);if(k.fl)out.push({t:'rect',x:R.x0,y:R.y0,w:R.x1-R.x0,h:R.y1-R.y0,c:'#'+k.fl,a:1})});
+  const wH=Array.from({length:nr+1},()=>Array(nc).fill(false)),wV=Array.from({length:nc+1},()=>Array(nr).fill(false));
+  m.cells.forEach(k=>{
+    for(let c=k.c;c<k.c+k.cs;c++){if(k.bt)wH[k.r][c]=true;if(k.bb)wH[k.r+k.rs][c]=true}
+    for(let r=k.r;r<k.r+k.rs;r++){if(k.bl)wV[k.c][r]=true;if(k.br)wV[k.c+k.cs][r]=true}
+  });
+  const ln=(x1,y1,x2,y2)=>out.push({t:'shp',s:'line',x1,y1,x2,y2,ox:x1,oy:y1,c:'#000000',lw:m.lw});
+  for(let j=0;j<=nr;j++){let c=0;while(c<nc){if(wH[j][c]){let e=c;while(e+1<nc&&wH[j][e+1])e++;ln(m.xs[c],m.ys[j],m.xs[e+1],m.ys[j]);c=e+1}else c++}}
+  for(let i=0;i<=nc;i++){let r=0;while(r<nr){if(wV[i][r]){let e=r;while(e+1<nr&&wV[i][e+1])e++;ln(m.xs[i],m.ys[r],m.xs[i],m.ys[e+1]);r=e+1}else r++}}
+  m.cells.forEach(k=>{
+    const R=cellRect(m,k);
+    k.ps.forEach((p,pi)=>{
+      mc.font=fcss({s:p.s,f:'H',b:p.b,i:p.i});const w=mc.measureText(p.t).width;
+      const x=p.al==='right'?R.x1+p.dx-w:p.al==='center'?(R.x0+R.x1)/2+p.dx-w/2:R.x0+p.dx,base=R.y0+p.dy;
+      out.push({t:'text',x,y:base-p.s*.8,s:p.s,c:p.c||'#000000',v:p.t,f:'H',b:p.b,i:p.i,cr:[k.r,k.c,pi]});
+    });
+  });
+  out.forEach(a=>{a.tg=id;a.gen=1});
+  return out;
+}
+/* lee los cambios que el usuario hizo a los objetos (mover, escribir, borrar) y los vuelve a poner en el modelo */
+function sync(id){
+  const items=ann[cur].filter(a=>a.tg===id),mk=items.find(a=>a.tm);if(!mk)return null;
+  const m=JSON.parse(mk.tm),ln=items.find(a=>a.gen&&a.t==='shp'&&a.ox!==undefined);
+  const sx=ln?ln.x1-ln.ox:0,sy=ln?ln.y1-ln.oy:0;
+  if(sx||sy){m.xs=m.xs.map(v=>v+sx);m.ys=m.ys.map(v=>v+sy)}
+  const keep=new Set();
+  items.filter(a=>a.gen&&a.t==='text'&&a.cr).forEach(a=>{
+    const [r,c,pi]=a.cr,k=m.cells.find(k=>k.r===r&&k.c===c),p=k&&k.ps[pi];if(!p)return;
+    const R=cellRect(m,k);mc.font=fcss(a);const w=mc.measureText(a.v).width;
+    p.t=a.v;p.s=a.s;p.c=a.c;p.b=!!a.b;p.i=!!a.i;p.dy=a.y+a.s*.8-R.y0;
+    p.dx=p.al==='right'?a.x+w-R.x1:p.al==='center'?a.x+w/2-(R.x0+R.x1)/2:a.x-R.x0;keep.add(r+','+c+','+pi);
+  });
+  m.cells.forEach(k=>{k.ps=k.ps.filter((p,pi)=>keep.has(k.r+','+k.c+','+pi))});
+  return m;
+}
+function put(id,m){ // regenera los objetos de la tabla
+  const L=ann[cur],at=L.findIndex(a=>a.tg===id&&(a.tm||a.gen)),old=L.filter(a=>a.tg===id&&(a.tm||a.gen));
+  const mk={t:'rect',x:0,y:0,w:0,h:0,c:'#ffffff',a:0,hid:1,tg:id,tm:JSON.stringify(m)};
+  const gen=build(m,id);
+  ann[cur]=L.filter(a=>!old.includes(a));
+  const pos=at<0?ann[cur].length:Math.min(at,ann[cur].length);
+  // se coloca justo donde estaba (encima de la tapa de la tabla original)
+  ann[cur].splice(pos,0,mk,...gen);sels=[];
+}
+function editables(){const o=[];ann[cur].forEach(a=>{if(a.tm)o.push(a.tg)});return o}
+function bounds(m){return{x0:m.xs[0],x1:m.xs[m.xs.length-1],y0:m.ys[0],y1:m.ys[m.ys.length-1]}}
+function cellAt(m,x,y){return m.cells.find(k=>{const R=cellRect(m,k);return x>=R.x0&&x<=R.x1&&y>=R.y0&&y<=R.y1})}
+function findEditable(x,y){
+  let best=null;
+  editables().forEach(id=>{const mk=ann[cur].find(a=>a.tg===id&&a.tm),m=JSON.parse(mk.tm),b=bounds(m),sx=ann[cur].find(a=>a.tg===id&&a.gen&&a.ox!==undefined);
+    const dx=sx?sx.x1-sx.ox:0,dy=sx?sx.y1-sx.oy:0,px=x-dx,py=y-dy;
+    if(px>=b.x0-2&&px<=b.x1+2&&py>=b.y0-2&&py<=b.y1+2){const ar=(b.x1-b.x0)*(b.y1-b.y0);if(!best||ar<best.ar)best={id,ar}}});
+  if(!best)return null;
+  const m=sync(best.id),k=cellAt(m,x,y)||m.cells[0];return{id:best.id,m,k};
+}
+function findDetected(x,y){
+  const pm=detected();if(!pm)return null;
+  const t=pm.tables.find(t=>x>=t.x0-2&&x<=t.x1+2&&y>=t.y0-2&&y<=t.y1+2);if(!t)return null;
+  const k=t.cells.find(k=>x>=k.x0&&x<=k.x1&&y>=k.y0&&y<=k.y1)||t.cells[0];return{t,pm,k};
+}
+/* convierte una tabla detectada en tabla editable */
+function freeze(d){
+  const {t,pm}=d,id=uid(),pad=1.5,bx=t.x0-pad,by=t.y0-pad,bw=t.x1-t.x0+2*pad,bh=t.y1-t.y0+2*pad;
+  const inB=(cx,cy)=>cx>=bx&&cx<=bx+bw&&cy>=by&&cy<=by+bh;
+  // imágenes dentro de la tabla: se sacan como objetos para que no queden tapadas
+  const ims=det.imgs.filter(i=>!usedImg(i)&&inB(i.x+i.w/2,i.y+i.h/2));
+  const ghost={t:'rect',x:bx,y:by,w:bw,h:bh,c:bgAround(bx,by,bw,bh),a:1,hid:1,k:'tbl'+id,tg:id};
+  const m=fromDetected(t,pm),marks=[];
+  det.text.filter(x=>!usedTxt(x)&&inB(x.x+x.w/2,x.base-x.s*.3)).forEach(x=>marks.push({t:'rect',x:0,y:0,w:0,h:0,c:'#ffffff',a:0,hid:1,k:tkey(x),tg:id}));
+  ann[cur].push(ghost,...marks);
+  for(const i of ims){if(!extract(i)){ann[cur]=ann[cur].filter(a=>a.tg!==id);return null}}
+  put(id,m);return id;
+}
+async function ensure(x,y){
+  let e=findEditable(x,y);if(e)return e;
+  await detect();const d=findDetected(x,y);if(!d)return null;
+  if(!freeze(d))return null;return findEditable(x,y);
+}
+
+/* ---------- operaciones de estructura ---------- */
+function insert(m,ax,i,after){
+  const A=AX[ax],g=m[A.g],idx=after?i+1:i,h=g[i+1]-g[i];
+  m[A.g]=[...g.slice(0,idx+1),g[idx]+h,...g.slice(idx+1).map(v=>v+h)];
+  m.cells.forEach(k=>{if(k[A.p]>=idx)k[A.p]+=1;else if(k[A.p]+k[A.s]>idx)k[A.s]+=1});
+  const refI=after?i:i+1,nq=m[A.qg].length-1,done=new Set(),add=[];
+  for(let q=0;q<nq;q++){
+    if(done.has(q))continue;
+    if(m.cells.some(k=>k[A.p]<idx&&k[A.p]+k[A.s]>idx&&k[A.q]<=q&&q<k[A.q]+k[A.qs]))continue;
+    const rf=m.cells.find(k=>k[A.p]<=refI&&refI<k[A.p]+k[A.s]&&k[A.q]<=q&&q<k[A.q]+k[A.qs]);if(!rf)continue;
+    const hz=rf[A.lo]||rf[A.hi],n={[A.p]:idx,[A.s]:1,[A.q]:rf[A.q],[A.qs]:rf[A.qs],fl:null,[A.lo]:hz,[A.hi]:hz,[A.qlo]:rf[A.qlo],[A.qhi]:rf[A.qhi],ps:[]};
+    for(let z=rf[A.q];z<rf[A.q]+rf[A.qs];z++)done.add(z);add.push(n);
+  }
+  m.cells.push(...add);return true;
+}
+function remove(m,ax,i){
+  const A=AX[ax],g=m[A.g],n=g.length-1;if(n<=1)return false;const h=g[i+1]-g[i],gone=[];
+  m.cells=m.cells.filter(k=>{if(k[A.p]===i&&k[A.s]===1){gone.push(k);return false}return true});
+  m.cells.forEach(k=>{if(k[A.p]===i)k[A.s]-=1;else if(k[A.p]<i&&k[A.p]+k[A.s]>i)k[A.s]-=1;else if(k[A.p]>i)k[A.p]-=1});
+  m[A.g]=[...g.slice(0,i+1),...g.slice(i+2).map(v=>v-h)];
+  if(i===0){if(gone.some(d=>d[A.lo]))m.cells.forEach(k=>{if(k[A.p]===0)k[A.lo]=true})}
+  else if(i===n-1){if(gone.some(d=>d[A.hi]))m.cells.forEach(k=>{if(k[A.p]+k[A.s]===n-1)k[A.hi]=true})}
+  return true;
+}
+const NAMES={rowup:'Fila insertada arriba',rowdn:'Fila insertada abajo',colL:'Columna insertada a la izquierda',colR:'Columna insertada a la derecha',rowdel:'Fila eliminada',coldel:'Columna eliminada'};
+async function op(kind,pos){
+  if(need())return;
+  pos=pos||TT.last&&TT.last.cur===cur&&[TT.last.x,TT.last.y];
+  if(!pos)return toast('Haz clic dentro de la tabla y vuelve a pulsar el botón');
+  const e=await ensure(pos[0],pos[1]);
+  if(!e)return toast('No encontré una tabla ahí. Haz clic dentro de un recuadro de la tabla.');
+  const m=e.m,k=e.k;let ok=true;
+  if(kind==='rowup')ok=insert(m,'row',k.r,false);
+  else if(kind==='rowdn')ok=insert(m,'row',k.r+k.rs-1,true);
+  else if(kind==='colL')ok=insert(m,'col',k.c,false);
+  else if(kind==='colR')ok=insert(m,'col',k.c+k.cs-1,true);
+  else if(kind==='rowdel'){ok=remove(m,'row',k.r);if(!ok)return toast('La tabla necesita al menos una fila. Usa «Quitar tabla».')}
+  else if(kind==='coldel'){ok=remove(m,'col',k.c);if(!ok)return toast('La tabla necesita al menos una columna. Usa «Quitar tabla».')}
+  else if(kind==='tbldel'){
+    ann[cur]=ann[cur].filter(a=>!(a.tg===e.id&&(a.gen||a.tm)));sels=[];paint();hcommit();return toast('Tabla quitada');
+  }
+  if(kind==='colL'||kind==='colR'){const W=base_w()-10,x0=m.xs[0],x1=m.xs[m.xs.length-1];if(x1>W&&W>x0+50){const f=(W-x0)/(x1-x0);m.xs=m.xs.map(v=>x0+(v-x0)*f)}}
+  put(e.id,m);TT.last={x:pos[0],y:pos[1],cur};paint();hcommit();toast(NAMES[kind]);
+}
+/* escribir en una celda (también las vacías) */
+async function cellText(pos){
+  if(need())return;pos=pos||TT.last&&[TT.last.x,TT.last.y];if(!pos)return toast('Haz clic dentro de una celda');
+  const e=await ensure(pos[0],pos[1]);if(!e)return toast('No encontré una tabla ahí');
+  const m=e.m,k=e.k,R=cellRect(m,k),s=Math.max(7,Math.min(10,(R.y1-R.y0)*.55));
+  inputAt(R.x0+1,R.y0+1,R.y1-R.y0-2,R.x1-R.x0-2,s,'#000000','',v=>{
+    if(!v)return;const m2=sync(e.id),k2=m2.cells.find(q=>q.r===k.r&&q.c===k.c);
+    k2.ps.push({t:v,s,b:false,i:false,al:'left',dx:3,dy:(R.y1-R.y0)/2+s*.35,c:'#000000'});put(e.id,m2);paint();hcommit();
+  });
+}
+function newTable(){
+  if(need())return;
+  TP.dialog('Nueva tabla','<div class="fr2"><label>Filas<input id="ntR" class="inp" type="number" min="1" max="60" value="4"></label><label>Columnas<input id="ntC" class="inp" type="number" min="1" max="20" value="3"></label></div><p class="note">Se coloca en el centro de la página; luego puedes moverla.</p>',
+    [{label:'Cancelar',alt:1,value:false},{label:'Crear',value:bg=>{
+      const R=Math.max(1,Math.min(60,+bg.querySelector('#ntR').value||4)),Cn=Math.max(1,Math.min(20,+bg.querySelector('#ntC').value||3)),W=base_w(),Hh=base_h();
+      const tw=Math.min(W*.8,Cn*110),th=Math.min(Hh*.6,R*26),x0=(W-tw)/2,y0=Math.max(40,Hh*.25);
+      const xs=Array.from({length:Cn+1},(_,i)=>x0+tw*i/Cn),ys=Array.from({length:R+1},(_,i)=>y0+th*i/R),cells=[];
+      for(let r=0;r<R;r++)for(let c=0;c<Cn;c++)cells.push({r,c,rs:1,cs:1,fl:null,bt:true,bb:true,bl:true,br:true,ps:[]});
+      put(uid(),{lw:1,xs,ys,cells});paint();hcommit();return true}}]);
+}
+
+/* ---------- menú contextual y botones ---------- */
+TT.menu=pos=>{
+  if(!pos||!doc)return[];
+  const e=findEditable(pos[0],pos[1]),d=!e&&findDetected(pos[0],pos[1]);if(!e&&!d)return[];
+  const go=k=>()=>op(k,pos);
+  return[{head:'Tabla'},
+    {icon:'tbl-rowup',label:'Insertar fila arriba',fn:go('rowup')},{icon:'tbl-rowdn',label:'Insertar fila abajo',fn:go('rowdn')},
+    {icon:'tbl-colL',label:'Insertar columna a la izquierda',fn:go('colL')},{icon:'tbl-colR',label:'Insertar columna a la derecha',fn:go('colR')},
+    {icon:'tbl-rowdel',label:'Eliminar esta fila',danger:true,fn:go('rowdel')},{icon:'tbl-coldel',label:'Eliminar esta columna',danger:true,fn:go('coldel')},
+    {icon:'etext',label:'Escribir en esta celda',fn:()=>cellText(pos)},
+    {icon:'trash',label:'Quitar tabla',danger:true,fn:go('tbldel')}];
+};
+A['tb-rowup']=()=>op('rowup');A['tb-rowdn']=()=>op('rowdn');A['tb-colL']=()=>op('colL');A['tb-colR']=()=>op('colR');
+A['tb-rowdel']=()=>op('rowdel');A['tb-coldel']=()=>op('coldel');A['tb-del']=()=>op('tbldel');A['tb-cell']=()=>cellText();A['tb-new']=newTable;
+A['tb-show']=()=>{if(need())return;TT.show=!TT.show;const b=document.querySelector('[data-act="tb-show"]');if(b)b.setAttribute('aria-pressed',TT.show);if(TT.show)detect().then(()=>paint());else paint();toast(TT.show?'Tablas resaltadas: haz clic en una celda y usa los botones':'Resaltado de tablas desactivado')};
+
+/* ---------- eventos ---------- */
+const ovEl=document.querySelector('#ov');
+ovEl.addEventListener('pointerdown',e=>{const p=pt(e);TT.last={x:p[0],y:p[1],cur};if(TT.show)setTimeout(paint,0)},true);
+ovEl.addEventListener('contextmenu',e=>{const p=pt(e);TT.last={x:p[0],y:p[1],cur}},true);
+ovEl.addEventListener('dblclick',e=>{
+  const p=pt(e),h=TP.hitAt(p[0],p[1]);if(h.a||h.t||h.im)return;
+  if(findEditable(p[0],p[1]))cellText(p);
+});
+paintHooks.push(x=>{
+  if(!TT.show||!doc)return;
+  x.save();x.lineWidth=1.5;x.setLineDash([6,4]);x.strokeStyle='#1e88e5';x.fillStyle='rgba(30,136,229,.10)';
+  const pm=detected();
+  if(pm)pm.tables.forEach(t=>{if(!ann[cur].some(a=>a.tg&&a.k&&a.k==='tbl'+a.tg&&a.x<=t.x0+3&&a.y<=t.y0+3&&a.x+a.w>=t.x1-3&&a.y+a.h>=t.y1-3))x.strokeRect(t.x0,t.y0,t.x1-t.x0,t.y1-t.y0)});
+  editables().forEach(id=>{const mk=ann[cur].find(a=>a.tg===id&&a.tm),m=JSON.parse(mk.tm),sx=ann[cur].find(a=>a.tg===id&&a.gen&&a.ox!==undefined),dx=sx?sx.x1-sx.ox:0,dy=sx?sx.y1-sx.oy:0,b=bounds(m);x.strokeRect(b.x0+dx,b.y0+dy,b.x1-b.x0,b.y1-b.y0)});
+  if(TT.last&&TT.last.cur===cur){
+    const e=findEditable(TT.last.x,TT.last.y);let R=null;
+    if(e){R=cellRect(e.m,e.k)}else{const d=findDetected(TT.last.x,TT.last.y);if(d)R={x0:d.k.x0,x1:d.k.x1,y0:d.k.y0,y1:d.k.y1}}
+    if(R){x.setLineDash([]);x.fillRect(R.x0,R.y0,R.x1-R.x0,R.y1-R.y0);x.strokeRect(R.x0,R.y0,R.x1-R.x0,R.y1-R.y0)}
+  }
+  x.restore();
+});
+/* detecta las tablas al mostrar cada página */
+const _show=window.show;window.show=async function(...a){const r=await _show.apply(this,a);setTimeout(()=>{try{detect().then(()=>{if(TT.show)paint()})}catch(e){}},50);return r};
+})();

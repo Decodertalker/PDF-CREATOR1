@@ -43,6 +43,19 @@ tabs.addEventListener('keydown',e=>{
   const t=QQ('#tabs [role=tab]'),i=t.indexOf(document.activeElement);if(i<0)return;
   e.preventDefault();const n=t[(i+(e.key==='ArrowRight'?1:t.length-1))%t.length];n.focus();n.click();
 });
+/* flechas de desplazamiento del menú (si hay botones fuera de vista) + rueda del ratón */
+(()=>{
+  const dock=document.getElementById('dock');if(!dock)return;
+  const mk=(c,t,d)=>{const b=document.createElement('button');b.className='pnav '+c;b.setAttribute('aria-label',d);b.innerHTML='<span>'+t+'</span>';dock.append(b);return b};
+  const L=mk('l','‹','Ver botones anteriores'),R=mk('r','›','Ver más botones');
+  const pn=()=>document.querySelector('.pn.on');
+  const upd=()=>{const p=pn();if(!p)return;L.classList.toggle('show',p.scrollLeft>6);R.classList.toggle('show',p.scrollLeft+p.clientWidth<p.scrollWidth-6)};
+  L.onclick=()=>{const p=pn();p&&p.scrollBy({left:-Math.max(240,p.clientWidth*.6),behavior:'smooth'})};
+  R.onclick=()=>{const p=pn();p&&p.scrollBy({left:Math.max(240,p.clientWidth*.6),behavior:'smooth'})};
+  document.querySelectorAll('.pn').forEach(p=>{p.addEventListener('scroll',upd,{passive:true});p.addEventListener('wheel',e=>{if(p.scrollWidth>p.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){p.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false})});
+  addEventListener('resize',upd);document.addEventListener('click',e=>{if(e.target.closest('[data-tab]'))setTimeout(upd,60)});
+  setTimeout(upd,400);setTimeout(upd,1500);
+})();
 const goTab=n=>{const b=Q(`[data-tab="${n}"]`);if(b)b.click()};
 
 /* ============ miniaturas: lugar según pantalla + dibujo diferido ============ */

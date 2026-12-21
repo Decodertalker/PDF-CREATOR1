@@ -18,6 +18,24 @@ function detect(){
 }
 const detected=()=>(TT.det.doc===doc&&TT.det.v[cur])||null;
 
+/* la tapa de un texto no debe borrar las líneas (bordes de celda) que pasan por ella: se le hacen "huecos" transparentes */
+window.coverHoles=cov=>{
+  try{
+    const pm=detected();if(!pm||!pm.H)return cov;
+    const x=cov.x,y=cov.y,r=x+cov.w,b=y+cov.h,holes=[];
+    pm.H.forEach(l=>{const th=Math.min(l.t||pm.lw||.8,1.2)/2+.08,a=Math.max(l.a,x),e=Math.min(l.b,r);
+      if(l.a<=x+.5&&l.b>=r-.5&&(l.a<x-1||l.b>r+1)&&l.p+th>y&&l.p-th<b){const y0=Math.max(y,l.p-th),y1=Math.min(b,l.p+th);holes.push({x:a,y:y0,w:e-a,h:y1-y0})}});
+    pm.V.forEach(l=>{const th=Math.min(l.t||pm.lw||.8,1.2)/2+.08,a=Math.max(l.a,y),e=Math.min(l.b,b);
+      if(l.a<=y+.5&&l.b>=b-.5&&(l.a<y-1||l.b>b+1)&&l.p+th>x&&l.p-th<r){const x0=Math.max(x,l.p-th),x1=Math.min(r,l.p+th);holes.push({x:x0,y:a,w:x1-x0,h:e-a})}});
+    if(!holes.length)return cov;
+    let p=cov.p;
+    if(!p){p=document.createElement('canvas');p.width=Math.max(2,Math.round(cov.w*6));p.height=Math.max(2,Math.round(cov.h*6));const g=p.getContext('2d');g.fillStyle=cov.c;g.fillRect(0,0,p.width,p.height)}
+    const g=p.getContext('2d'),fx=p.width/cov.w,fy=p.height/cov.h;
+    holes.forEach(h=>g.clearRect((h.x-x)*fx,(h.y-y)*fy,h.w*fx,h.h*fy));
+    cov.p=p;
+  }catch(e){}
+  return cov;
+};
 /* ---------- modelo ---------- */
 function fromDetected(t,pm){
   const cells=t.cells.map(k=>{

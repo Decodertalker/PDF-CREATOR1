@@ -20,17 +20,19 @@ function findLines(c){
     for(let i=0;i<=n;i++){const on=i<n&&at(i);if(on){if(s<0)s=i;g=0}else if(s>=0){if(i<n&&++g<=GAP)continue;const e=i-g;if(e-s>=MIN)out.push([s,e]);s=-1;g=0}}
     return out;
   };
-  const band=(rowsRuns,thick)=>{ // une pasadas consecutivas en una banda fina
+  const frac=(b,horiz,at)=>{let n=0,t=0;for(let i=b.s;i<=b.e;i++){const x=horiz?i:at,y=horiz?at:i;if(x<0||y<0||x>=W||y>=Hh)continue;t++;n+=dark[y*W+x]}return t?n/t:0};
+  const clean=(b,horiz)=>!(frac(b,horiz,b.first-1)>.5&&frac(b,horiz,b.last+1)>.5);
+  const band=(rowsRuns,thick,horiz)=>{ // une pasadas consecutivas en una banda fina
     const bands=[];
     rowsRuns.forEach((rs,y)=>{rs.forEach(r=>{
       const b=bands.find(b=>b.last===y-1&&Math.min(b.e,r[1])-Math.max(b.s,r[0])>.6*Math.min(b.e-b.s,r[1]-r[0]));
       if(b){b.last=y;b.n++;b.sy+=y;b.s=Math.min(b.s,r[0]);b.e=Math.max(b.e,r[1])}else bands.push({first:y,last:y,n:1,sy:y,s:r[0],e:r[1]})})});
-    return bands.filter(b=>b.n<=thick).map(b=>({p:(b.sy/b.n+.5)/K,a:b.s/K,b:b.e/K,t:b.n/K}));
+    return bands.filter(b=>b.n<=thick&&clean(b,horiz)).map(b=>({p:(b.sy/b.n+.5)/K,a:b.s/K,b:b.e/K,t:b.n/K}));
   };
   const hr=[],vr=[];
   for(let y=0;y<Hh;y++)hr.push(runs(0,x=>dark[y*W+x],W));
   for(let x=0;x<W;x++)vr.push(runs(0,y=>dark[y*W+x],Hh));
-  return{H:band(hr,3*K),V:band(vr,3*K)};
+  return{H:band(hr,2*K,true),V:band(vr,2*K,false)};
 }
 
 /* ---------- tablas ---------- */
@@ -123,7 +125,7 @@ async function grab(pj,i){
   });
   const clip=m=>{const o=document.createElement('canvas');o.width=Math.max(1,Math.round(m.w*K));o.height=Math.max(1,Math.round(m.h*K));o.getContext('2d').drawImage(c,m.x*K,m.y*K,m.w*K,m.h*K,0,0,o.width,o.height);return o.toDataURL('image/png')};
   ims.forEach(m=>{m.png=clip(m)});
-  return{w:v1.width,h:v1.height,lw,tables,free,imgs:ims,scan:big.length>0&&it.length<5,nText:it.length,canvas:c,K,
+  return{w:v1.width,h:v1.height,lw,H:Hf,V:Vf,tables,free,imgs:ims,scan:big.length>0&&it.length<5,nText:it.length,canvas:c,K,
     fillAt:(x,y)=>{const d=c.getContext('2d').getImageData(Math.round(x*K),Math.round(y*K),1,1).data;return[d[0],d[1],d[2]]}};
 }
 /* agrupa textos sueltos en líneas y segmentos */

@@ -326,3 +326,16 @@ body.thdrag,body.thdrag *{cursor:grabbing!important;user-select:none}
 .ocr-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--teal-d));border-radius:6px;transition:width .3s var(--ease)}
 .ocr-prog span{display:block;margin-top:5px;font-size:12.5px;color:var(--tx2)}
 .ocr-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* indicador de "hay más botones": degradado + flecha en la orilla del menú, y el Consejo se oculta si no cabe */
+#dock{position:relative}
+.pnav{position:absolute;z-index:5;top:34px;bottom:0;width:34px;border:0;display:none;align-items:center;justify-content:center;color:var(--tx);cursor:pointer;font-size:20px;line-height:1;padding:0}
+.pnav.l{left:0;background:linear-gradient(90deg,var(--rib) 45%,transparent)}
+.pnav.r{right:0;background:linear-gradient(270deg,var(--rib) 45%,transparent)}
+.pnav.show{display:flex}
+.pnav span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--teal);color:#fff;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.25);animation:pnavp 1.6s ease-in-out infinite}
+@keyframes pnavp{50%{transform:translateX(2px)}}
+.pnav.l span{animation-name:pnavq}@keyframes pnavq{50%{transform:translateX(-2px)}}
+.pn .hintbox.on{display:block;max-width:240px}
+@media (max-width:1500px){#p-edit .grp:last-child{display:none}}
+@media (prefers-reduced-motion:reduce){.pnav span{animation:none}}

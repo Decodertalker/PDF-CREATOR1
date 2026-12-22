@@ -16,7 +16,7 @@ const sum=a=>{
   return o;
 };
 const env=()=>{const c=$('#pdf'),o=$('#ov');return{
-  app:'v2.13',ua:navigator.userAgent,dpr:devicePixelRatio,screen:[screen.width,screen.height],win:[innerWidth,innerHeight],zoomS:r1(S),
+  app:'v2.14',ua:navigator.userAgent,dpr:devicePixelRatio,screen:[screen.width,screen.height],win:[innerWidth,innerHeight],zoomS:r1(S),
   pdfCanvas:c?[c.width,c.height,c.clientWidth,c.clientHeight]:null,ovCanvas:o?[o.width,o.height,o.clientWidth,o.clientHeight]:null,
   pdfjs:window.pdfjsLib&&pdfjsLib.version,pdflib:!!window.PDFLib,pages:doc?doc.numPages:0,cur,tool,secure:!!window.secure,
   det:{text:det.text.length,imgs:det.imgs.length},hist:[hix,hist.length],dirty:hdirty(),time:new Date().toISOString()}};
@@ -106,6 +106,6 @@ TP.UI.diag=async()=>{
     bg.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const d=b.dataset.d;if(d==='mark'){mark('desde el panel');info()}else if(d==='get'){await download()}else{EV.length=0;MARKS.length=0;info()}});
   });
 };
-log('start',{app:'v2.13',ua:navigator.userAgent});
+log('start',{app:'v2.14',ua:navigator.userAgent});
 window.TPDebug={log,mark,state,env,EV,MARKS,OPT};
 })();

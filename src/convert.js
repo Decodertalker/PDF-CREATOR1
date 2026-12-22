@@ -14,7 +14,7 @@ const cover=(lines,p,a,b)=>{
 /* ---------- líneas (bordes de tabla) desde la imagen ---------- */
 function findLines(c){
   const W=c.width,Hh=c.height,d=c.getContext('2d').getImageData(0,0,W,Hh).data,dark=new Uint8Array(W*Hh);
-  for(let i=0,j=0;i<d.length;i+=4,j++)dark[j]=(.3*d[i]+.59*d[i+1]+.11*d[i+2])<175?1:0;
+  for(let i=0,j=0;i<d.length;i+=4,j++){const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);dark[j]=((.3*r+.59*g+.11*b)<175&&(mx-mn)<90)?1:0}
   const MIN=14*K,GAP=2,runs=(len,at,n)=>{ // runs de oscuro a lo largo de una línea de píxeles
     const out=[];let s=-1,g=0;
     for(let i=0;i<=n;i++){const on=i<n&&at(i);if(on){if(s<0)s=i;g=0}else if(s>=0){if(i<n&&++g<=GAP)continue;const e=i-g;if(e-s>=MIN)out.push([s,e]);s=-1;g=0}}

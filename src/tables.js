@@ -232,6 +232,62 @@ paintHooks.push(x=>{
   }
   x.restore();
 });
+
+/* ---------- redimensionar filas y columnas arrastrando el borde (también en tablas aún sin editar) ---------- */
+const RZ={d:null};
+function gridAt(x,y){
+  if(typeof tool==='undefined'||tool!=='move'||!doc)return null;
+  const tol=Math.max(1.5,5/S);
+  const tryGrid=(xs,ys,dx,dy,src)=>{
+    if(x<xs[0]+dx-tol||x>xs[xs.length-1]+dx+tol||y<ys[0]+dy-tol||y>ys[ys.length-1]+dy+tol)return null;
+    let best=null;
+    for(let i=1;i<xs.length;i++){const d=Math.abs(x-(xs[i]+dx));if(d<=tol&&(!best||d<best.d))best={ax:'col',i,d}}
+    for(let j=1;j<ys.length;j++){const d=Math.abs(y-(ys[j]+dy));if(d<=tol&&(!best||d<best.d))best={ax:'row',i:j,d}}
+    return best?{...best,src}:null;
+  };
+  let best=null;
+  editables().forEach(id=>{const mk=ann[cur].find(a=>a.tg===id&&a.tm);if(!mk)return;const m=JSON.parse(mk.tm),sx=ann[cur].find(a=>a.tg===id&&a.gen&&a.ox!==undefined),
+    dx=sx?sx.x1-sx.ox:0,dy=sx?sx.y1-sx.oy:0,g=tryGrid(m.xs,m.ys,dx,dy,{type:'ed',id});
+    if(g){const ar=(m.xs[m.xs.length-1]-m.xs[0])*(m.ys[m.ys.length-1]-m.ys[0]);if(!best||ar<best.ar)best={...g,ar}}});
+  if(best)return best;
+  const pm=detected();
+  if(pm)pm.tables.forEach(t=>{
+    if(ann[cur].some(a=>a.tg&&a.k&&a.k==='tbl'+a.tg&&a.x<=t.x0+3&&a.y<=t.y0+3&&a.x+a.w>=t.x1-3&&a.y+a.h>=t.y1-3))return;
+    if(!t.xs||!t.ys)return;const g=tryGrid(t.xs,t.ys,0,0,{type:'det',t});
+    if(g){const ar=(t.x1-t.x0)*(t.y1-t.y0);if(!best||ar<best.ar)best={...g,ar}}});
+  return best;
+}
+let curOn=false;
+ovEl.addEventListener('pointermove',e=>{
+  if(RZ.d||e.buttons)return;const p=pt(e),g=gridAt(p[0],p[1]);
+  if(g){ovEl.style.cursor=g.ax==='col'?'col-resize':'row-resize';curOn=true}else if(curOn){ovEl.style.cursor='';curOn=false}
+},true);
+ovEl.addEventListener('pointerdown',e=>{
+  if(e.button!==0||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||need())return;
+  const p=pt(e),g=gridAt(p[0],p[1]);if(!g)return;
+  e.stopImmediatePropagation();e.preventDefault();
+  let id=g.src.id,froze=false;
+  if(g.src.type==='det'){id=freeze({t:g.src.t,pm:detected()});if(!id)return;froze=true}
+  const m0=sync(id);if(!m0)return;
+  RZ.d={id,ax:g.ax,i:g.i,m0,sx:p[0],sy:p[1],froze,moved:false};
+  try{ovEl.setPointerCapture(e.pointerId)}catch(x){}
+  const mv=ev=>{
+    const q=pt(ev),d=RZ.d;if(!d)return;
+    let dl=d.ax==='col'?q[0]-d.sx:q[1]-d.sy;const g0=d.ax==='col'?d.m0.xs:d.m0.ys,minD=g0[d.i-1]+6-g0[d.i];if(dl<minD)dl=minD;
+    if(Math.abs(dl)<.3&&!d.moved)return;d.moved=true;
+    const m=J(d.m0),key=d.ax==='col'?'xs':'ys';for(let j=d.i;j<m[key].length;j++)m[key][j]+=dl;
+    put(d.id,m);paint();
+  };
+  const up=()=>{
+    ovEl.removeEventListener('pointermove',mv);ovEl.removeEventListener('pointerup',up);ovEl.removeEventListener('pointercancel',up);
+    const d=RZ.d;RZ.d=null;if(!d)return;
+    if(d.moved){hcommit();toast(d.ax==='col'?'Columna ajustada':'Fila ajustada')}
+    else if(d.froze){ann[cur]=ann[cur].filter(a=>a.tg!==d.id);sels=[];paint()}
+    paint();
+  };
+  ovEl.addEventListener('pointermove',mv);ovEl.addEventListener('pointerup',up);ovEl.addEventListener('pointercancel',up);
+},true);
+
 /* detecta las tablas al mostrar cada página */
 const _show=window.show;window.show=async function(...a){const r=await _show.apply(this,a);setTimeout(()=>{try{detect().then(()=>{if(TT.show)paint()})}catch(e){}},50);return r};
 })();

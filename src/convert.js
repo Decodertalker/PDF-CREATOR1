@@ -152,7 +152,18 @@ function toParas(ls,x0,x1,wrapSlack){
 const pageLimits=m=>({ls:toLines(m.free),x1:m.w-36});
 const pngBytes=u=>Uint8Array.from(atob(u.split(',')[1]),c=>c.charCodeAt(0));
 const hex=c=>c.map(n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
-const cellFill=(m,cell)=>{const f=m.fillAt(cell.x0+3,cell.y0+3),mx=Math.min(...f);return(mx>245||(f[0]<60&&f[1]<60&&f[2]<60))?null:hex(f)};
+const cellFill=(m,cell)=>{
+  /* color de relleno = el más frecuente en una rejilla de puntos dentro de la celda (ignora bordes negros y trazos de texto) */
+  const w=cell.x1-cell.x0,h=cell.y1-cell.y0,ins=Math.max(2.5,(m.lw||1)*2+1.5),cnt={};let best=null,bn=0,tot=0;
+  if(w<2*ins+1||h<2*ins+1)return null;
+  for(let i=0;i<5;i++)for(let j=0;j<5;j++){
+    const f=m.fillAt(cell.x0+ins+(w-2*ins)*i/4,cell.y0+ins+(h-2*ins)*j/4);tot++;
+    if(f[0]<60&&f[1]<60&&f[2]<60)continue; /* borde o tinta negra */
+    const k=[f[0]>>3,f[1]>>3,f[2]>>3].join(),e=cnt[k]=cnt[k]||{n:0,f};e.n++;if(e.n>bn){bn=e.n;best=e.f}
+  }
+  if(!best||bn<tot*.3)return null;
+  return Math.min(...best)>245?null:hex(best);
+};
 async function model(){
   const pj=await bakedPdfjs(),pg=[];
   for(let i=1;i<=pj.numPages;i++){pg.push(await grab(pj,i));if(i%2===0)await new Promise(r=>setTimeout(r))}

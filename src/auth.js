@@ -61,7 +61,12 @@ function gate(){
     try{window.toast&&toast('Sesión iniciada: '+u)}catch(e){}
   });
 }
-function logout(){try{sessionStorage.removeItem(SES)}catch(e){}document.getElementById('au')?.remove();gate()}
+async function logout(){
+  try{if(typeof hdirty==='function'&&hdirty()&&!confirm('Hay cambios sin guardar. ¿Cerrar sesión y descartarlos?'))return}catch(e){}
+  window.TPloggingOut=true;try{sessionStorage.removeItem(SES)}catch(e){}
+  await new Promise(ok=>{try{const r=indexedDB.deleteDatabase('taller-pdf');r.onsuccess=r.onerror=ok;setTimeout(ok,800)}catch(e){ok()}});
+  location.reload();
+}
 
 function panel(){
   if(!isAdmin())return;document.getElementById('au')?.remove();

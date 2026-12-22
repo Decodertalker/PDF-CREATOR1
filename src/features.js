@@ -238,7 +238,7 @@ addEventListener('drop',async e=>{
 });
 
 /* ============ autoguardado y recuperación ============ */
-const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('taller-pdf',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('taller-pdf',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();res(r.result)};r.onerror=()=>rej(r.error)});
 const idbOp=async(m,...a)=>{const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('s',m==='get'?'readonly':'readwrite'),q=t.objectStore('s')[m](...a);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})};
 const serAnn=()=>ann.map(l=>l.map(a=>{const c=cl(a);if(a.img)c.img=a.img.toDataURL('image/png');if(a.cover&&a.cover.p)c.cover={...a.cover,p:a.cover.p.toDataURL('image/png')};return c}));
 async function desAnn(s){
@@ -249,14 +249,14 @@ async function desAnn(s){
 let lastKey='',hadRec=false;
 setInterval(async()=>{
   try{
-    if(!doc)return;
+    if(!doc||window.TPloggingOut)return;
     if(!hdirty()){if(hadRec){hadRec=false;lastKey='';await idbOp('delete','last')}return}
     const key=hix+'|'+hist.length+'|'+(bytes?bytes.length:0);if(key===lastKey)return;lastKey=key;
     await idbOp('put',{name:fname,bytes,ann:serAnn(),cur,ts:Date.now()},'last');hadRec=true;
   }catch(e){}
 },4000);
 document.addEventListener('visibilitychange',async()=>{
-  if(document.visibilityState!=='hidden'||!doc||!hdirty())return;
+  if(document.visibilityState!=='hidden'||window.TPloggingOut||!doc||!hdirty())return;
   try{await idbOp('put',{name:fname,bytes,ann:serAnn(),cur,ts:Date.now()},'last');hadRec=true}catch(e){}
 });
 setTimeout(async()=>{

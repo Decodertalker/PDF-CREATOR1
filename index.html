@@ -451,8 +451,28 @@ async function show(){
   for(const k of [$('#pdf'),$('#ov')]){k.width=v.width;k.height=v.height;k.style.width=v.width/d+'px';k.style.height=v.height/d+'px'}
   $('#wrap').style.width=v.width/d+'px';$('#wrap').style.height=v.height/d+'px';
   await p.render({canvasContext:$('#pdf').getContext('2d'),viewport:v}).promise;
+  await renderClean(p,v);
   sels=[];await detect(p,v1);paint();renderHi(p,v1);$('#pg').textContent=(cur+1)+' / '+doc.numPages;
   $$('.th').forEach((e,i)=>e.classList.toggle('on',i===cur));
+}
+/* copia de la página SIN texto: de aquí sale el fondo exacto que tapa un texto movido */
+let cleanBg=null;
+async function renderClean(p,v){
+  cleanBg=null;
+  try{const c=document.createElement('canvas');c.width=$('#pdf').width;c.height=$('#pdf').height;const x=c.getContext('2d');x.fillText=x.strokeText=()=>{};
+    await p.render({canvasContext:x,viewport:v}).promise;cleanBg=c}catch(e){}
+}
+function cleanPatch(k,bg,un,t){
+  try{
+    const src=$('#pdf'),z=(devicePixelRatio||1)*S,X=Math.max(0,Math.floor(k.x*z)),Y=Math.max(0,Math.floor(k.y*z)),W=Math.min(src.width,Math.ceil((k.x+k.w)*z))-X,H=Math.min(src.height,Math.ceil((k.y+k.h)*z))-Y;
+    if(!cleanBg||cleanBg.width!==src.width||cleanBg.height!==src.height||W<1||H<1)return null;
+    const a=src.getContext('2d').getImageData(X,Y,W,H).data,b=cleanBg.getContext('2d').getImageData(X,Y,W,H).data;
+    let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>60)n++;
+    if(!n)return null; /* el texto se dibujó como trazos: usar el método anterior */
+    const o=document.createElement('canvas');o.width=W;o.height=H;const x=o.getContext('2d');x.drawImage(cleanBg,X,Y,W,H,0,0,W,H);
+    if(un){const uy=Math.floor((t.base+un.dy*t.s)*z)-Y-1;x.fillStyle=bg;x.fillRect(0,uy,W,Math.ceil(un.th*t.s*z)+2)}
+    Object.assign(k,{x:X/z,y:Y/z,w:W/z,h:H/z});return o;
+  }catch(e){return null}
 }
 function paint(extra){
   const o=$('#ov'),x=o.getContext('2d'),k=(devicePixelRatio||1)*S;
@@ -793,30 +813,33 @@ function inputAt(x,y,h,w,s,c,val,done,fa){
 function clipCover(t,x,y,w,h){
   let l=x,r=x+w;const mid=t.x+t.w/2;
   (det.text||[]).forEach(n=>{
-    if(n===t||tkey(n)===tkey(t))return;
+    if(n===t||tkey(n)===tkey(t)||usedTxt(n))return;
     const nt=n.base-n.s*.95,nb=n.base+n.s*.3,ov=Math.min(y+h,nb)-Math.max(y,nt);
     if(ov<Math.min(h,nb-nt)*.25)return;
-    if(n.x>=mid&&n.x<r)r=Math.max(n.x-.5,mid);
-    else if(n.x+n.w<=mid&&n.x+n.w>l)l=Math.min(n.x+n.w+.5,mid);
+    if(n.x>=mid&&n.x<r)r=Math.max(n.x,mid);
+    else if(n.x+n.w<=mid&&n.x+n.w>l)l=Math.min(n.x+n.w,mid);
   });
   return{x:l,y,w:Math.max(2,r-l),h};
 }
 /* subrayado propio del texto: fila oscura bajo la línea base que NO continúa fuera (no es un borde de tabla) */
 function underlineOf(t,bg){
   try{
-    const c=$('#pdf'),x=c.getContext('2d'),k=(devicePixelRatio||1)*S,X=Math.round(t.x*k),W=Math.round(t.w*k),g=Math.round(6*k),B=parseInt(bg.slice(1),16),F=[B>>16,(B>>8)&255,B&255];
+    const c=cleanBg||$('#pdf'),x=c.getContext('2d'),k=(devicePixelRatio||1)*S,X=Math.round(t.x*k),W=Math.round(t.w*k);
+    let L=t.x,R=t.x+t.w,more=true;const row=det.text.filter(n=>Math.abs(n.base-t.base)<t.s*.2);
+    while(more){more=false;row.forEach(n=>{if(n.x<=R+t.s*.6&&n.x+n.w>=L-t.s*.6&&(n.x<L||n.x+n.w>R)){L=Math.min(L,n.x);R=Math.max(R,n.x+n.w);more=true}})}
+    const XL=Math.round(L*k),XR=Math.round(R*k),g=Math.round(6*k),B=parseInt(bg.slice(1),16),F=[B>>16,(B>>8)&255,B&255];
     const dk=(d,i)=>Math.abs(d[i]-F[0])+Math.abs(d[i+1]-F[1])+Math.abs(d[i+2]-F[2])>90,rows=[];let col;
     for(let y=Math.round((t.base+t.s*.03)*k);y<=Math.round((t.base+t.s*.35)*k);y++){
       const d=x.getImageData(X,y,W,1).data;let n=0;for(let i=0;i<W;i++)if(dk(d,i*4))n++;
       const out=q=>q>=0&&q<c.width&&dk(x.getImageData(q,y,1,1).data,0);
-      if(n>W*.92&&!(out(X-g)||out(X+W+g))){rows.push(y);col=col||inkIn(t.x,y/k,t.w,1/k,bg)}else if(rows.length)break;
+      if(n>W*.92&&!(out(XL-g)||out(XR+g))){rows.push(y);col=col||hex(x.getImageData(X+(W>>1),y,1,1).data)}else if(rows.length)break;
     }
     return rows.length?{dy:(rows[0]/k-t.base)/t.s,th:rows.length/k/t.s,c:col}:null;
   }catch(e){return null}
 }
 function textToEdit(t){
   const top=t.base-t.s*.95,hh=t.s*1.25,bg=bgAround(t.x,top,t.w,hh),fa={s:t.s,f:t.f||'H',b:!!t.b,i:!!t.i},m0=$('#ov').getContext('2d');m0.save();m0.font=fcss(fa);const mw=m0.measureText(t.str).width;m0.restore();
-  const un=underlineOf(t,bg),cv=clipCover(t,t.x-2.5,t.base-t.s*.95,t.w+5,t.s*Math.max(1.25,un?.97+un.dy+un.th:0)),a={t:'edit',cover:(c=>window.coverHoles?window.coverHoles(c):c)(mkCover(cv.x,cv.y,cv.w,cv.h,bg,true)),tx:t.x,base:t.base,s:t.s,c:inkIn(t.x,top,t.w,hh,bg),v:t.str,k:tkey(t),f:fa.f,b:fa.b,i:fa.i,hs:mw>0&&t.w>0?Math.min(2,Math.max(.5,t.w/mw)):1};if(un)a.u=un;a.o={v:a.v,tx:a.tx,base:a.base,s:a.s,c:a.c};
+  const un=underlineOf(t,bg),cv=clipCover(t,t.x-2.5,t.base-t.s*.95,t.w+5,t.s*Math.max(1.25,un?.97+un.dy+un.th:0)),a={t:'edit',cover:(k=>{k.p=cleanPatch(k,bg,un,t);if(k.p)return k;/* la copia limpia ya conserva bordes; los huecos solo hacen falta en el método anterior */k.p=patchFor(k.x,k.y,k.w,k.h,bg);return window.coverHoles?window.coverHoles(k):k})(mkCover(cv.x,cv.y,cv.w,cv.h,bg,false)),tx:t.x,base:t.base,s:t.s,c:inkIn(t.x,top,t.w,hh,bg),v:t.str,k:tkey(t),f:fa.f,b:fa.b,i:fa.i,hs:mw>0&&t.w>0?Math.min(2,Math.max(.5,t.w/mw)):1};if(un)a.u=un;a.o={v:a.v,tx:a.tx,base:a.base,s:a.s,c:a.c};
   ann[cur].push(a);return a;
 }
 function editText(x,y){
@@ -2188,7 +2211,7 @@ const sum=a=>{
   return o;
 };
 const env=()=>{const c=$('#pdf'),o=$('#ov');return{
-  app:'v2.15.1',ua:navigator.userAgent,dpr:devicePixelRatio,screen:[screen.width,screen.height],win:[innerWidth,innerHeight],zoomS:r1(S),
+  app:'v2.15.2',ua:navigator.userAgent,dpr:devicePixelRatio,screen:[screen.width,screen.height],win:[innerWidth,innerHeight],zoomS:r1(S),
   pdfCanvas:c?[c.width,c.height,c.clientWidth,c.clientHeight]:null,ovCanvas:o?[o.width,o.height,o.clientWidth,o.clientHeight]:null,
   pdfjs:window.pdfjsLib&&pdfjsLib.version,pdflib:!!window.PDFLib,pages:doc?doc.numPages:0,cur,tool,secure:!!window.secure,
   det:{text:det.text.length,imgs:det.imgs.length},hist:[hix,hist.length],dirty:hdirty(),time:new Date().toISOString()}};
@@ -2278,7 +2301,7 @@ TP.UI.diag=async()=>{
     bg.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const d=b.dataset.d;if(d==='mark'){mark('desde el panel');info()}else if(d==='get'){await download()}else{EV.length=0;MARKS.length=0;info()}});
   });
 };
-log('start',{app:'v2.15.1',ua:navigator.userAgent});
+log('start',{app:'v2.15.2',ua:navigator.userAgent});
 window.TPDebug={log,mark,state,env,EV,MARKS,OPT};
 })();
 

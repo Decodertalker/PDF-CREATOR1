@@ -474,7 +474,42 @@ function cleanPatch(k,bg,un,t){
     Object.assign(k,{x:X/z,y:Y/z,w:W/z,h:H/z});return o;
   }catch(e){return null}
 }
+/* TODOS los parches salen de una misma base: la página sin nada de lo que se movió o borró (texto, imágenes y subrayados).
+   Se recalcula cuando cambia ese conjunto, así el orden en que se mueven las cosas no importa. */
+let coverJob=null,coverWant='';const pKey=new WeakMap(),pUnder=new WeakMap();
+const removedOf=l=>l.filter(a=>a.k&&(a.hid||a.cover)).map(a=>{const c=a.hid?(a.t==='pic'?a.img:null):a.cover.p;return{k:a.k,p:c,r:a.hid?a:a.cover}});
+async function bareRender(pg,keys,unders){
+  const p=await doc.getPage(pg+1),v1=p.getViewport({scale:1}),R=Math.min(4,Math.max(2,(devicePixelRatio||1)*S),Math.sqrt(16e6/(v1.width*v1.height))),v=p.getViewport({scale:R});
+  const texts=det.text.filter(t=>keys.has(tkey(t))),imgs=det.imgs.filter(i=>keys.has(ikey(i)));
+  const c=document.createElement('canvas');c.width=Math.ceil(v.width);c.height=Math.ceil(v.height);const x=c.getContext('2d');
+  const at=(px,py)=>{const m=x.getTransform();return[(m.a*px+m.c*py+m.e)/R,(m.b*px+m.d*py+m.f)/R]};
+  ['fillText','strokeText'].forEach(fn=>{const o=x[fn].bind(x);x[fn]=(ch,px,py,...r)=>{const[X,Y]=at(px,py);if(!texts.some(t=>Math.abs(Y-t.base)<t.s*.25&&X>=t.x-.5&&X<t.x+t.w-.3))o(ch,px,py,...r)}});
+  const di=x.drawImage.bind(x);
+  x.drawImage=(im,...r)=>{
+    const [dx,dy,dw,dh]=r.length>=8?r.slice(4):r.length>=4?r:[r[0],r[1],im.width,im.height];
+    const q=[at(dx,dy),at(dx+dw,dy),at(dx,dy+dh),at(dx+dw,dy+dh)],xs=q.map(a=>a[0]),ys=q.map(a=>a[1]),X=Math.min(...xs),Y=Math.min(...ys),W=Math.max(...xs)-X,H=Math.max(...ys)-Y;
+    if(!imgs.some(i=>Math.abs(i.x-X)<2&&Math.abs(i.y-Y)<2&&Math.abs(i.w-W)<3&&Math.abs(i.h-H)<3))di(im,...r)};
+  await p.render({canvasContext:x,viewport:v}).promise;
+  unders.forEach(u=>{const X=Math.floor(u.x*R),Y=Math.floor(u.y*R)-1,W=Math.ceil(u.w*R),H=Math.ceil(u.h*R)+2,d=x.getImageData(X,Y,W,H),a=d.data,C=parseInt(u.c.slice(1),16),B=parseInt(u.bg.slice(1),16);
+    const near=(i,n)=>Math.abs(a[i]-(n>>16))+Math.abs(a[i+1]-((n>>8)&255))+Math.abs(a[i+2]-(n&255));
+    for(let i=0;i<a.length;i+=4)if(near(i,C)<near(i,B)*3){a[i]=B>>16;a[i+1]=(B>>8)&255;a[i+2]=B&255}
+    x.putImageData(d,X,Y)});
+  return{c,R};
+}
+function syncCovers(){
+  if(!doc||det.pg!==cur)return;
+  const list=removedOf(ann[cur]||[]),keys=new Set(list.map(e=>e.k)),want=cur+'|'+(bytes?bytes.length:0)+'|'+[...keys].sort().join(';');
+  if(!list.some(e=>e.p&&pKey.get(e.p)!==want)||coverWant===want)return;
+  coverWant=want;const pg=cur,unders=list.map(e=>e.p&&pUnder.get(e.p)).filter(Boolean);
+  coverJob=bareRender(pg,keys,unders).then(({c,R})=>{
+    removedOf(ann[pg]||[]).forEach(e=>{if(!e.p||!keys.has(e.k))return;const g=e.p.getContext('2d');g.clearRect(0,0,e.p.width,e.p.height);g.drawImage(c,e.r.x*R,e.r.y*R,e.r.w*R,e.r.h*R,0,0,e.p.width,e.p.height);pKey.set(e.p,want)});
+    coverWant='';if(cur===pg)paint();
+  }).catch(()=>{coverWant=''});
+}
+/* parche siempre como lienzo, para poder rehacerlo */
+function solidPatch(k){const c=document.createElement('canvas');c.width=Math.max(2,Math.round(k.w*4));c.height=Math.max(2,Math.round(k.h*4));const g=c.getContext('2d');g.fillStyle=k.c;g.fillRect(0,0,c.width,c.height);return c}
 function paint(extra){
+  syncCovers();
   const o=$('#ov'),x=o.getContext('2d'),k=(devicePixelRatio||1)*S;
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,o.width,o.height);x.setTransform(k,0,0,k,0,0);x.lineCap=x.lineJoin='round';
   const all=[...(ann[cur]||[]),...(extra?[extra]:[])];
@@ -556,6 +591,7 @@ function textBox(x,y){
   i.onblur=fin;i.onkeydown=e=>{if(e.key==='Enter')fin();if(e.key==='Escape'){i.value='';fin()}};
 }
 async function bake(){
+  syncCovers();await coverJob;
   cleaned=0;rasterized=0;
   let d=await PDFLib.PDFDocument.load(bytes);const pgs=d.getPages(),imgs=new Map(),pimgs=new Map(),fonts={},ras=new Set();
   const F=async a=>{const k=fkey(a);return fonts[k]||(fonts[k]=await d.embedFont(PDFLib.StandardFonts[k]))};
@@ -763,6 +799,7 @@ async function detect(p,v1){
       }
     });
   }catch(e){}
+  det.pg=cur;
 }
 const hex=d=>'#'+[d[0],d[1],d[2]].map(n=>n.toString(16).padStart(2,'0')).join('');
 function px(x,y){const c=$('#pdf'),k=(devicePixelRatio||1)*S;return c.getContext('2d').getImageData(Math.min(c.width-1,Math.max(0,Math.round(x*k))),Math.min(c.height-1,Math.max(0,Math.round(y*k))),1,1).data}
@@ -842,7 +879,7 @@ function underlineOf(t,bg){
 }
 function textToEdit(t){
   const top=t.base-t.s*.95,hh=t.s*1.25,bg=bgAround(t.x,top,t.w,hh),fa={s:t.s,f:t.f||'H',b:!!t.b,i:!!t.i},m0=$('#ov').getContext('2d');m0.save();m0.font=fcss(fa);const mw=m0.measureText(t.str).width;m0.restore();
-  const un=underlineOf(t,bg),cv=clipCover(t,t.x-2.5,t.base-t.s*.95,t.w+(un?un.gap*t.s:0)+5,t.s*Math.max(1.25,un?.97+un.dy+un.th:0)),a={t:'edit',cover:(k=>{k.p=cleanPatch(k,bg,un,t);if(k.p)return k;/* la copia limpia ya conserva bordes; los huecos solo hacen falta en el método anterior */k.p=patchFor(k.x,k.y,k.w,k.h,bg);return window.coverHoles?window.coverHoles(k):k})(mkCover(cv.x,cv.y,cv.w,cv.h,bg,false)),tx:t.x,base:t.base,s:t.s,c:inkIn(t.x,top,t.w,hh,bg),v:t.str,k:tkey(t),f:fa.f,b:fa.b,i:fa.i,hs:mw>0&&t.w>0?Math.min(2,Math.max(.5,t.w/mw)):1};if(un)a.u=un;a.o={v:a.v,tx:a.tx,base:a.base,s:a.s,c:a.c};
+  const un=underlineOf(t,bg),cv={x:t.x-2.5,y:t.base-t.s*.95,w:t.w+(un?un.gap*t.s:0)+5,h:t.s*Math.max(1.25,un?.97+un.dy+un.th:0)},a={t:'edit',cover:(k=>{const done=()=>{k.p=k.p||solidPatch(k);if(un)pUnder.set(k.p,{x:t.x-.5,y:t.base+un.dy*t.s,w:t.w+un.gap*t.s+1,h:un.th*t.s,c:un.c,bg});return k};k.p=cleanPatch(k,bg,un,t);if(k.p)return done();/* la copia limpia ya conserva bordes; los huecos solo hacen falta en el método anterior */k.p=patchFor(k.x,k.y,k.w,k.h,bg);done();return window.coverHoles?window.coverHoles(k):k})(mkCover(cv.x,cv.y,cv.w,cv.h,bg,false)),tx:t.x,base:t.base,s:t.s,c:inkIn(t.x,top,t.w,hh,bg),v:t.str,k:tkey(t),f:fa.f,b:fa.b,i:fa.i,hs:mw>0&&t.w>0?Math.min(2,Math.max(.5,t.w/mw)):1};if(un)a.u=un;a.o={v:a.v,tx:a.tx,base:a.base,s:a.s,c:a.c};
   ann[cur].push(a);return a;
 }
 function editText(x,y){
@@ -876,7 +913,7 @@ function extract(b){
   const R=hi.R,o=document.createElement('canvas');o.width=Math.max(1,Math.round(b.w*R));o.height=Math.max(1,Math.round(b.h*R));
   o.getContext('2d').drawImage(hi.c,b.x*R,b.y*R,b.w*R,b.h*R,0,0,o.width,o.height);
   const F0=document.createElement('canvas');F0.width=o.width;F0.height=o.height;F0.getContext('2d').drawImage(o,0,0);
-  const a={t:'pic',x:b.x,y:b.y,w:b.w,h:b.h,img:o,k:ikey(b),cover:mkCover(b.x-1,b.y-1,b.w+2,b.h+2,bgAround(b.x,b.y,b.w,b.h),false)};a.o={x:a.x,y:a.y,w:a.w,h:a.h};
+  const a={t:'pic',x:b.x,y:b.y,w:b.w,h:b.h,img:o,k:ikey(b),cover:mkCover(b.x-1,b.y-1,b.w+2,b.h+2,bgAround(b.x,b.y,b.w,b.h),false)};a.cover.p=solidPatch(a.cover);a.o={x:a.x,y:a.y,w:a.w,h:a.h};
   ann[cur].push(a);
   refineImg(a,b,cur,F0,R);
   return a;
@@ -980,7 +1017,7 @@ async function refineImg(a,b,pg,F0,R){
     if(any<=20)throw new Error('imagen aislada vacía');
     const full=await draw(P.sin,b.x-1,b.y-1,b.w+2,b.h+2,'rgb(255,255,255)');
     a.img.width=only.width;a.img.height=only.height;a.img.getContext('2d').drawImage(only,0,0);
-    if(a.cover)a.cover.p=full;
+    if(a.cover){a.cover.p=full}
     a.refined=1;paint();
   }catch(e){try{TPDebug&&TPDebug.log('refineImg',String(e&&e.message||e))}catch(_){}legacyImg(a,b,R)}
 }
@@ -2214,7 +2251,7 @@ const sum=a=>{
   return o;
 };
 const env=()=>{const c=$('#pdf'),o=$('#ov');return{
-  app:'v2.15.3',ua:navigator.userAgent,dpr:devicePixelRatio,screen:[screen.width,screen.height],win:[innerWidth,innerHeight],zoomS:r1(S),
+  app:'v2.15.4',ua:navigator.userAgent,dpr:devicePixelRatio,screen:[screen.width,screen.height],win:[innerWidth,innerHeight],zoomS:r1(S),
   pdfCanvas:c?[c.width,c.height,c.clientWidth,c.clientHeight]:null,ovCanvas:o?[o.width,o.height,o.clientWidth,o.clientHeight]:null,
   pdfjs:window.pdfjsLib&&pdfjsLib.version,pdflib:!!window.PDFLib,pages:doc?doc.numPages:0,cur,tool,secure:!!window.secure,
   det:{text:det.text.length,imgs:det.imgs.length},hist:[hix,hist.length],dirty:hdirty(),time:new Date().toISOString()}};
@@ -2304,7 +2341,7 @@ TP.UI.diag=async()=>{
     bg.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const d=b.dataset.d;if(d==='mark'){mark('desde el panel');info()}else if(d==='get'){await download()}else{EV.length=0;MARKS.length=0;info()}});
   });
 };
-log('start',{app:'v2.15.3',ua:navigator.userAgent});
+log('start',{app:'v2.15.4',ua:navigator.userAgent});
 window.TPDebug={log,mark,state,env,EV,MARKS,OPT};
 })();
 

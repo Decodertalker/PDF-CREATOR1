@@ -496,6 +496,7 @@ async function bareRender(pg,keys,unders){
     x.putImageData(d,X,Y)});
   return{c,R};
 }
+const bareRenderKeep=(pg,keys)=>bareRender(pg,keys,(ann[pg]||[]).map(x=>x.cover&&x.cover.p&&pUnder.get(x.cover.p)).filter(Boolean));
 function syncCovers(){
   if(!doc||det.pg!==cur)return;
   const list=removedOf(ann[cur]||[]),keys=new Set(list.map(e=>e.k)),want=cur+'|'+(bytes?bytes.length:0)+'|'+[...keys].sort().join(';');
@@ -2251,7 +2252,7 @@ const sum=a=>{
   return o;
 };
 const env=()=>{const c=$('#pdf'),o=$('#ov');return{
-  app:'v2.15.4',ua:navigator.userAgent,dpr:devicePixelRatio,screen:[screen.width,screen.height],win:[innerWidth,innerHeight],zoomS:r1(S),
+  app:'v2.15.5',ua:navigator.userAgent,dpr:devicePixelRatio,screen:[screen.width,screen.height],win:[innerWidth,innerHeight],zoomS:r1(S),
   pdfCanvas:c?[c.width,c.height,c.clientWidth,c.clientHeight]:null,ovCanvas:o?[o.width,o.height,o.clientWidth,o.clientHeight]:null,
   pdfjs:window.pdfjsLib&&pdfjsLib.version,pdflib:!!window.PDFLib,pages:doc?doc.numPages:0,cur,tool,secure:!!window.secure,
   det:{text:det.text.length,imgs:det.imgs.length},hist:[hix,hist.length],dirty:hdirty(),time:new Date().toISOString()}};
@@ -2341,7 +2342,7 @@ TP.UI.diag=async()=>{
     bg.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const d=b.dataset.d;if(d==='mark'){mark('desde el panel');info()}else if(d==='get'){await download()}else{EV.length=0;MARKS.length=0;info()}});
   });
 };
-log('start',{app:'v2.15.4',ua:navigator.userAgent});
+log('start',{app:'v2.15.5',ua:navigator.userAgent});
 window.TPDebug={log,mark,state,env,EV,MARKS,OPT};
 })();
 
@@ -2696,7 +2697,7 @@ const C=()=>window.TPConvert,J=o=>JSON.parse(JSON.stringify(o)),uid=()=>'tb'+Mat
 const AX={row:{p:'r',s:'rs',g:'ys',lo:'bt',hi:'bb',q:'c',qs:'cs',qg:'xs',qlo:'bl',qhi:'br'},col:{p:'c',s:'cs',g:'xs',lo:'bl',hi:'br',q:'r',qs:'rs',qg:'ys',qlo:'bt',qhi:'bb'}};
 const mc=document.createElement('canvas').getContext('2d'),cellRect=(m,k)=>({x0:m.xs[k.c],x1:m.xs[k.c+k.cs],y0:m.ys[k.r],y1:m.ys[k.r+k.rs]});
 const TT={last:null,show:false,det:{doc:null,p:{},v:{}}};
-window.TPTables=TT;
+window.TPTables=TT;TT.grid=()=>grid();
 
 /* ---------- detección en la página actual ---------- */
 function detect(){
@@ -2706,6 +2707,26 @@ function detect(){
   return d.p[pg]||Promise.resolve(null);
 }
 const detected=()=>(TT.det.doc===doc&&TT.det.v[cur])||null;
+
+/* rejilla para redimensionar: solo trazos OSCUROS, así un relleno de color (verde oliva, gris) no se confunde con un borde */
+const GR={doc:null,p:{},v:{}};
+async function findGrid(doc_,pg){
+  const p=await doc_.getPage(pg+1),K=3,v=p.getViewport({scale:K}),c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await p.render({canvasContext:x,viewport:v}).promise;
+  const W=c.width,H=c.height,d=x.getImageData(0,0,W,H).data,dk=new Uint8Array(W*H);
+  for(let i=0,j=0;j<dk.length;i+=4,j++)dk[j]=.3*d[i]+.59*d[i+1]+.11*d[i+2]<110?1:0;
+  const lines=(n,m,at)=>{const bands=[],open=[];
+    for(let y=0;y<n;y++){let s=-1;for(let i=0;i<=m;i++){const on=i<m&&at(i,y);if(on){if(s<0)s=i}else if(s>=0){if(i-s>=14*K){
+      let b=open.find(b=>b.last>=y-1&&Math.min(b.e,i)-Math.max(b.s,s)>.6*Math.min(b.e-b.s,i-s));
+      if(b){b.last=y;b.s=Math.min(b.s,s);b.e=Math.max(b.e,i)}else{b={first:y,last:y,s,e:i};open.push(b);bands.push(b)}}s=-1}}}
+    return bands.filter(b=>b.last-b.first<4*K).map(b=>({p:(b.first+b.last+1)/2/K,a:b.s/K,b:b.e/K,t:(b.last-b.first+1)/K}))};
+  return C().findTables(lines(H,W,(i,y)=>dk[y*W+i]),lines(W,H,(i,y)=>dk[i*W+y]));
+}
+function grid(){
+  if(!doc||!C())return[];if(GR.doc!==doc){GR.doc=doc;GR.p={};GR.v={}}
+  const pg=cur;if(!GR.p[pg])GR.p[pg]=findGrid(doc,pg).then(t=>GR.v[pg]=t).catch(()=>{});
+  return GR.v[pg]||[];
+}
 
 /* la tapa de un texto no debe borrar las líneas (bordes de celda) que pasan por ella: se le hacen "huecos" transparentes */
 window.coverHoles=cov=>{
@@ -2925,6 +2946,81 @@ paintHooks.push(x=>{
 
 /* ---------- redimensionar filas y columnas arrastrando el borde (también en tablas aún sin editar) ---------- */
 const RZ={d:null};
+/* Redimensionar SIN reconstruir: se desplaza la imagen original de la tabla y solo se duplica (o quita) una franja lisa.
+   Así se conservan colores, grosores, fuentes y subrayados. Cada banda busca su propia franja, para no cortar texto en celdas combinadas. */
+function stretch(src,ax,edges,i,delta){
+  const col=ax==='col',W=src.width,H=src.height,len=col?W:H,oth=col?H:W,d=src.getContext('2d').getImageData(0,0,W,H).data;
+  const at=(u,v)=>col?(v*W+u)*4:(u*W+v)*4;
+  const dark=(u,v)=>{const k=at(u,v);return d[k+3]>128&&.3*d[k]+.59*d[k+1]+.11*d[k+2]<110};
+  const main=edges.main.map(f=>Math.min(len-1,Math.max(0,Math.round(f*len)))),cuts=edges.cross.map(f=>Math.min(oth-1,Math.max(0,Math.round(f*oth))));
+  /* ¿existe de verdad el borde en ese tramo? (en celdas combinadas o texto que se desborda, no) */
+  const share=(n,f)=>{let m=0;for(let k=0;k<n;k++)if(f(k))m++;return n>0?m/n:0},near=[-4,-3,-2,-1,0,1,2,3,4];
+  const crossReal=(q,a,b)=>near.some(o=>q+o>=0&&q+o<oth&&share(b-a-8,k=>dark(a+4+k,q+o))>.8);
+  const mainReal=(m,v0,v1)=>near.some(o=>m+o>=0&&m+o<len&&share(v1-v0-8,k=>dark(m+o,v0+4+k))>.8);
+  const bands=[];let p=0;
+  cuts.concat(oth).forEach((q,n)=>{if(q<=p)return;const last=bands[bands.length-1];
+    if(last&&n>0&&!crossReal(p,main[i-1],main[i]))last[1]=q;else bands.push([p,q]);p=q});
+  /* en cada banda la franja se busca dentro de SU celda real, y solo donde no hay tinta */
+  const cells=bands.map(([v0,v1])=>{
+    let lo=i-1;while(lo>0&&!mainReal(main[lo],v0,v1))lo--;
+    let hi=i;while(hi<main.length-1&&!mainReal(main[hi],v0,v1))hi++;
+    const a=main[lo]+5,b=Math.max(a+1,main[hi]-5),c=[];
+    for(let u=a;u<b;u++){let n=0;for(let v=v0+4;v<v1-4;v++){const x=at(u,v),y=at(u+1,v);if(dark(u,v)||Math.abs(d[x]-d[y])+Math.abs(d[x+1]-d[y+1])+Math.abs(d[x+2]-d[y+2])>40)n++}c.push(n)}
+    const min=Math.min(...c),runs=[];let s=-1;
+    for(let u=0;u<=c.length;u++){if(u<c.length&&c[u]===min){if(s<0)s=u}else if(s>=0){runs.push([a+s,u-s]);s=-1}}
+    return runs;
+  });
+  let D=Math.round(delta*len);
+  if(D<0)cells.forEach(r=>{D=Math.max(D,-Math.max(0,...r.map(x=>x[1]-2)))});/* encoger: nunca cortar texto */
+  const need=D<0?-D:3;
+  const seams=cells.map(r=>{const ok=r.filter(x=>x[1]>=need),x=ok.length?ok[ok.length-1]:r.reduce((m,y)=>y[1]>m[1]?y:m,r[0]);
+    return x[0]+Math.max(0,Math.floor((x[1]-(D<0?-D:1))/2))});
+  const out=document.createElement('canvas');out.width=col?W+D:W;out.height=col?H:H+D;const g=out.getContext('2d');
+  const put=(u,uw,tu,tw,v0,v1)=>{if(uw<=0||tw<=0)return;col?g.drawImage(src,u,v0,uw,v1-v0,tu,v0,tw,v1-v0):g.drawImage(src,v0,u,v1-v0,uw,v0,tu,v1-v0,tw)};
+  g.imageSmoothingEnabled=false;
+  bands.forEach(([v0,v1],n)=>{const q=seams[n];put(0,q,0,q,v0,v1);
+    if(D>0){put(q,1,q,D+1,v0,v1);put(q+1,len-q-1,q+D+1,len-q-1,v0,v1)}else put(q-D,len-q+D,q,len-q+D,v0,v1)});
+  return{img:out,D:D/len};
+}
+/* posiciones (0..1) de columnas y filas después de mover el borde i */
+const moved=(f,i,D)=>f.map((v,j)=>(j<i?v:v+D)/(1+D));
+/* toma la tabla original y la convierte en una sola imagen movible */
+async function lift(t){
+  const id=uid(),pad=2,bx=t.x0-pad,by=t.y0-pad,bw=t.x1-t.x0+2*pad,bh=t.y1-t.y0+2*pad;
+  const inB=(x,y)=>x>=bx&&x<=bx+bw&&y>=by&&y<=by+bh;
+  const rm=removedOf(ann[cur]),{c,R}=await bareRenderKeep(cur,new Set(rm.map(e=>e.k)));
+  const img=document.createElement('canvas');img.width=Math.round(bw*R);img.height=Math.round(bh*R);
+  img.getContext('2d').drawImage(c,bx*R,by*R,bw*R,bh*R,0,0,img.width,img.height);
+  const pic={t:'pic',x:bx,y:by,w:img.width/R,h:img.height/R,img,tg:id,k:'tbl'+id,cover:{x:bx,y:by,w:bw,h:bh,c:bgAround(bx,by,bw,bh),p:null},
+    ts:{xs:t.xs.map(v=>(v-bx)/bw),ys:t.ys.map(v=>(v-by)/bh)}};
+  const marks=[];
+  det.text.filter(x=>!usedTxt(x)&&inB(x.x+x.w/2,x.base-x.s*.3)).forEach(x=>marks.push({t:'rect',x:0,y:0,w:0,h:0,c:'#ffffff',a:0,hid:1,k:tkey(x),tg:id}));
+  det.imgs.filter(i=>!usedImg(i)&&inB(i.x+i.w/2,i.y+i.h/2)).forEach(i=>marks.push({t:'rect',x:0,y:0,w:0,h:0,c:'#ffffff',a:0,hid:1,k:ikey(i),tg:id}));
+  return{pic,marks};
+}
+function apply(d,dl){
+  const b=d.base,col=d.ax==='col';
+  let delta=dl/(col?b.w:b.h);
+  const room=col?base_w()-(b.x+b.w):base_h()-(b.y+b.h);
+  delta=Math.min(delta,Math.max(0,room)/(col?b.w:b.h));
+  const r=stretch(b.img,d.ax,{main:col?b.ts.xs:b.ts.ys,cross:col?b.ts.ys:b.ts.xs},d.i,delta),p=d.pic;
+  p.img=r.img;p.w=col?b.w*(1+r.D):b.w;p.h=col?b.h:b.h*(1+r.D);
+  p.ts={xs:col?moved(b.ts.xs,d.i,r.D):b.ts.xs.slice(),ys:col?b.ts.ys.slice():moved(b.ts.ys,d.i,r.D)};
+}
+function dragPic(e,g){
+  const p0=pt(e),d={ax:g.ax,i:g.i,moved:false,pic:g.src.pic,marks:[],dl:0,fresh:!g.src.pic};
+  RZ.d=d;try{ovEl.setPointerCapture(e.pointerId)}catch(x){}
+  const ready=(d.fresh?lift(g.src.t):Promise.resolve({pic:d.pic,marks:[]})).then(r=>{d.pic=r.pic;d.marks=r.marks;d.base={...r.pic}});
+  const run=()=>{if(!d.base||Math.abs(d.dl)<.8&&!d.moved)return;
+    if(!d.moved){d.moved=true;if(d.fresh)ann[cur].push(d.pic,...d.marks)}
+    apply(d,d.dl);sels=[];paint()};
+  const mv=ev=>{const q=pt(ev);d.dl=d.ax==='col'?q[0]-p0[0]:q[1]-p0[1];run()};
+  const up=()=>{
+    ovEl.removeEventListener('pointermove',mv);ovEl.removeEventListener('pointerup',up);ovEl.removeEventListener('pointercancel',up);
+    ready.then(()=>{run();RZ.d=null;if(d.moved){hcommit();toast(d.ax==='col'?'Columna ajustada':'Fila ajustada')}paint()});
+  };
+  ovEl.addEventListener('pointermove',mv);ovEl.addEventListener('pointerup',up);ovEl.addEventListener('pointercancel',up);
+}
 function gridAt(x,y){
   if(typeof tool==='undefined'||tool!=='move'||!doc)return null;
   const tol=Math.max(1.5,5/S);
@@ -2939,10 +3035,11 @@ function gridAt(x,y){
   editables().forEach(id=>{const mk=ann[cur].find(a=>a.tg===id&&a.tm);if(!mk)return;const m=JSON.parse(mk.tm),sx=ann[cur].find(a=>a.tg===id&&a.gen&&a.ox!==undefined),
     dx=sx?sx.x1-sx.ox:0,dy=sx?sx.y1-sx.oy:0,g=tryGrid(m.xs,m.ys,dx,dy,{type:'ed',id});
     if(g){const ar=(m.xs[m.xs.length-1]-m.xs[0])*(m.ys[m.ys.length-1]-m.ys[0]);if(!best||ar<best.ar)best={...g,ar}}});
+  ann[cur].forEach(a=>{if(!a.ts||a.hid)return;const g=tryGrid(a.ts.xs.map(f=>a.x+f*a.w),a.ts.ys.map(f=>a.y+f*a.h),0,0,{type:'pic',pic:a});
+    if(g){const ar=a.w*a.h;if(!best||ar<best.ar)best={...g,ar}}});
   if(best)return best;
-  const pm=detected();
-  if(pm)pm.tables.forEach(t=>{
-    if(ann[cur].some(a=>a.tg&&a.k&&a.k==='tbl'+a.tg&&a.x<=t.x0+3&&a.y<=t.y0+3&&a.x+a.w>=t.x1-3&&a.y+a.h>=t.y1-3))return;
+  grid().forEach(t=>{
+    if(ann[cur].some(a=>a.tg&&a.k&&a.k==='tbl'+a.tg&&(a.cover||a).x<=t.x0+3&&(a.cover||a).y<=t.y0+3&&(a.cover||a).x+(a.cover||a).w>=t.x1-3&&(a.cover||a).y+(a.cover||a).h>=t.y1-3))return;
     if(!t.xs||!t.ys)return;const g=tryGrid(t.xs,t.ys,0,0,{type:'det',t});
     if(g){const ar=(t.x1-t.x0)*(t.y1-t.y0);if(!best||ar<best.ar)best={...g,ar}}});
   return best;
@@ -2956,8 +3053,8 @@ ovEl.addEventListener('pointerdown',e=>{
   if(e.button!==0||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||need())return;
   const p=pt(e),g=gridAt(p[0],p[1]);if(!g)return;
   e.stopImmediatePropagation();e.preventDefault();
-  let id=g.src.id,froze=false;
-  if(g.src.type==='det'){id=freeze({t:g.src.t,pm:detected()});if(!id)return;froze=true}
+  if(g.src.type!=='ed')return dragPic(e,g);
+  const id=g.src.id,froze=false;
   const m0=sync(id);if(!m0)return;
   RZ.d={id,ax:g.ax,i:g.i,m0,sx:p[0],sy:p[1],froze,moved:false};
   try{ovEl.setPointerCapture(e.pointerId)}catch(x){}
@@ -2979,7 +3076,7 @@ ovEl.addEventListener('pointerdown',e=>{
 },true);
 
 /* detecta las tablas al mostrar cada página */
-const _show=window.show;window.show=async function(...a){const r=await _show.apply(this,a);setTimeout(()=>{try{detect().then(()=>{if(TT.show)paint()})}catch(e){}},50);return r};
+const _show=window.show;window.show=async function(...a){const r=await _show.apply(this,a);setTimeout(()=>{try{grid();detect().then(()=>{if(TT.show)paint()})}catch(e){}},50);return r};
 })();
 
 </script>
